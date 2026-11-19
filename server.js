@@ -180,6 +180,28 @@ ensureFlooringLeads();
   }
 })();
 
+// Addresses that asked us to stop by replying directly to a person (so the Gmail reply scan and the
+// unsubscribe link never saw it). Hard-coded so it survives a fresh data disk, and enforced in
+// sendMail as well as stamped onto the prospect record at boot. Add lowercase addresses here.
+const NEVER_EMAIL = new Set([
+  'karina@myvidamassage.com',   // Vida Massage: replied "Stop" on 2026-11-17
+]);
+function isNeverEmail(email) { return NEVER_EMAIL.has(String(email || '').trim().toLowerCase()); }
+(function applyNeverEmail() {
+  const now = new Date().toISOString();
+  let n = 0;
+  for (const p of prospects) {
+    if (!isNeverEmail(p.email) || p.unsubscribed_at) continue;
+    p.unsubscribed_at = now;
+    p.status = 'rejected';   // halts the follow-up sequence
+    p.updated_at = now;
+    if (!Array.isArray(p.notes)) p.notes = [];
+    p.notes.push({ ts: now, by: null, text: 'Replied "Stop" to Michelle by email. Suppressed, do not email.' });
+    n++;
+  }
+  if (n) { try { save(prospects); } catch {} console.log(`[never-email] suppressed ${n} prospect(s)`); }
+})();
+
 // ---------- Claude draft ----------
 // Lightweight AI-visibility probe: does an AI assistant actually recognize this business? Training-knowledge only, no guessing.
 async function aiVisibilityProbe(business, city, category) {
@@ -2179,6 +2201,7 @@ setInterval(() => { refreshSuppressions().catch(e => console.error('[suppression
 async function sendMail(p, subject, body, { kind = 'outreach', attachments = null, transactional = false } = {}) {
   if (p.do_not_email || p.source === 'callleads') throw Object.assign(new Error('call lead: never emailed'), { permanent: true, callLead: true });
   if (p.unsubscribed_at) throw Object.assign(new Error('lead has unsubscribed'), { suppressed: true });
+  if (isNeverEmail(p.email)) throw Object.assign(new Error('address asked us to stop'), { suppressed: true });
   // The role-address filter exists to stop us COLD-mailing info@ and sales@. When someone fills in
   // our own form and asks us to contact them, refusing to answer because they typed a shared
   // mailbox is the wrong call. Opt-out, suppression and bounce checks still apply to everything.
