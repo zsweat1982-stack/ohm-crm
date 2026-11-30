@@ -2771,7 +2771,7 @@ app.post('/f/:key', (req, res) => {
       + (extra.vehicle ? '<br>Vehicle: ' + esc(extra.vehicle) : '') + (extra.vehicle_type ? '<br>Car type: ' + esc(extra.vehicle_type) : '') + (extra.vehicle_age ? '<br>Car age: ' + esc(extra.vehicle_age) : '') + (extra.timing ? '<br>Timing: ' + esc(extra.timing) : '') + (lead.service ? '<br>Service: ' + esc(lead.service) : '') + (extra.offer ? '<br>Offer: ' + esc(extra.offer) : '')
       + '<br>Source: ' + esc(source) + (lead.utm_campaign ? ' (' + esc(lead.utm_campaign) + (lead.utm_content ? ' / ' + esc(lead.utm_content) : '') + ')' : '')
       + (lead.page ? '<br>Page: ' + esc(String(lead.page).split('?')[0]) : '') + (lead.message ? '<br>Message: ' + esc(lead.message) : '');
-  softStage(alertTeam(subject, html), 15000, 'client lead alert').catch(() => {});
+  if (process.env.SENDGRID_API_KEY && NOTIFY.length) softStage(sendLeadMail({ to: NOTIFY, subject: `[OHM] ${subject}`, html }), 15000, 'client lead alert').catch(() => {});
   // The client's own team gets the same lead details, only for clients with a notify list.
   if (client.notify) softStage(alertClient(client.notify, subject, html), 15000, 'client lead notify')
     .catch(e => console.error('[client-lead] client notify failed', client.slug, e.message));
@@ -5241,11 +5241,20 @@ app.post('/api/sendgrid-events', async (req, res) => {
   if (batch.length) console.log('[sg-events]', batch.length, 'events,', changed, 'leads updated');
 });
 
+// Client lead emails come from the owner. If that sender is ever refused, fall back to the default
+// sender so a lead alert is never silently lost.
+async function sendLeadMail(msg) {
+  try { await sgMail.send({ ...msg, from: { email: OWNER_EMAIL, name: 'Zac - Open Heart Media' } }); }
+  catch (e) {
+    console.error('[client-lead] owner sender refused, using default -', e.message);
+    await sgMail.send({ ...msg, from: { email: process.env.SENDGRID_FROM_EMAIL, name: process.env.SENDGRID_FROM_NAME } });
+  }
+}
 // Lead alerts to a client's own team. The owner is blind copied so there is proof of what was sent.
 async function alertClient(to, subject, html) {
   if (!process.env.SENDGRID_API_KEY) return;
   const bcc = to.includes(OWNER_EMAIL) ? [] : [OWNER_EMAIL];
-  await sgMail.send({ to, bcc, from: { email: process.env.SENDGRID_FROM_EMAIL, name: process.env.SENDGRID_FROM_NAME }, replyTo: OWNER_EMAIL, subject, html });
+  await sendLeadMail({ to, bcc, replyTo: OWNER_EMAIL, subject, html });
   console.log('[client-lead] client notify accepted for', to.length, 'recipients');
 }
 async function alertTeam(subject, html) {
