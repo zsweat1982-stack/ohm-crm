@@ -2694,7 +2694,7 @@ app.post('/api/admin/users/:id/pipeline', (req, res) => {
 const CLIENT_LEADS_FILE = path.join(DATA_DIR, 'client_leads.json');
 const CLIENT_KEYS = {
   '3a41df33b14ce740a8c09819': { slug: 'vnphc', name: 'Visiting Nurse Private Home Care' },
-  'ed5524304f917640f2edf85f': { slug: 'sun-and-shield', name: 'Sun and Shield' },
+  'ed5524304f917640f2edf85f': { slug: 'sun-and-shield', name: 'Sun and Shield', notify: ['steven@shieldfilms.com', 'neal@shieldfilms.com'] },
   '0f731c16d0db2de5d971910b': { slug: 'ifab', name: 'iFab' },
   '662ea6711b89fc3c597d0fc6': { slug: 'matchett', name: 'Matchett Homes' },
   'd06993d92974f4de052eae18': { slug: 'abls', name: "America's Best Lighting" },
@@ -2765,11 +2765,16 @@ app.post('/f/:key', (req, res) => {
   try { saveClientLeads(all); } catch (e) { console.error('[client-lead] save failed -', e.message); return res.status(500).json({ error: 'save failed' }); }
   console.log('[client-lead]', client.slug, lead.source, lead.repeat ? '(repeat)' : '');
   res.json({ ok: true });
-  if (!lead.repeat && client.slug !== 'ohm') softStage(alertTeam('New ' + client.name + ' lead: ' + (name || phone || email),
-    '<b>' + esc(name) + '</b><br>Phone: ' + esc(phone || 'not given') + '<br>Email: ' + esc(email || 'not given') + (lead.address ? '<br>' + esc(lead.address) : '') + (lead.zip ? ' ' + esc(lead.zip) : '')
+  if (lead.repeat || client.slug === 'ohm') return;
+  const subject = 'New ' + client.name + ' lead: ' + (name || phone || email);
+  const html = '<b>' + esc(name) + '</b><br>Phone: ' + esc(phone || 'not given') + '<br>Email: ' + esc(email || 'not given') + (lead.address ? '<br>' + esc(lead.address) : '') + (lead.zip ? ' ' + esc(lead.zip) : '')
       + (extra.vehicle ? '<br>Vehicle: ' + esc(extra.vehicle) : '') + (extra.vehicle_type ? '<br>Car type: ' + esc(extra.vehicle_type) : '') + (extra.vehicle_age ? '<br>Car age: ' + esc(extra.vehicle_age) : '') + (extra.timing ? '<br>Timing: ' + esc(extra.timing) : '') + (lead.service ? '<br>Service: ' + esc(lead.service) : '') + (extra.offer ? '<br>Offer: ' + esc(extra.offer) : '')
       + '<br>Source: ' + esc(source) + (lead.utm_campaign ? ' (' + esc(lead.utm_campaign) + (lead.utm_content ? ' / ' + esc(lead.utm_content) : '') + ')' : '')
-      + (lead.page ? '<br>Page: ' + esc(String(lead.page).split('?')[0]) : '') + (lead.message ? '<br>Message: ' + esc(lead.message) : '')), 15000, 'client lead alert').catch(() => {});
+      + (lead.page ? '<br>Page: ' + esc(String(lead.page).split('?')[0]) : '') + (lead.message ? '<br>Message: ' + esc(lead.message) : '');
+  softStage(alertTeam(subject, html), 15000, 'client lead alert').catch(() => {});
+  // The client's own team gets the same lead details, only for clients with a notify list.
+  if (client.notify) softStage(alertClient(client.notify, subject, html), 15000, 'client lead notify')
+    .catch(e => console.error('[client-lead] client notify failed', client.slug, e.message));
 });
 app.get('/api/client-leads', (req, res) => {
   if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
@@ -5236,6 +5241,13 @@ app.post('/api/sendgrid-events', async (req, res) => {
   if (batch.length) console.log('[sg-events]', batch.length, 'events,', changed, 'leads updated');
 });
 
+// Lead alerts to a client's own team. The owner is blind copied so there is proof of what was sent.
+async function alertClient(to, subject, html) {
+  if (!process.env.SENDGRID_API_KEY) return;
+  const bcc = to.includes(OWNER_EMAIL) ? [] : [OWNER_EMAIL];
+  await sgMail.send({ to, bcc, from: { email: process.env.SENDGRID_FROM_EMAIL, name: process.env.SENDGRID_FROM_NAME }, replyTo: OWNER_EMAIL, subject, html });
+  console.log('[client-lead] client notify accepted for', to.length, 'recipients');
+}
 async function alertTeam(subject, html) {
   if (!process.env.SENDGRID_API_KEY) return;
   const to = NOTIFY;
