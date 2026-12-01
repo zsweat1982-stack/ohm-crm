@@ -134,7 +134,94 @@ Search area: Buford, GA (client's Hamilton Mill Road office). Sugar Hill include
 4. Commercial TPO education for property managers on LinkedIn: only a handful of small commercial roofers surfaced in Buford; the Meta commercial ads pulled lean on "restore, don't replace" and free estimates.
 5. A named person at the door (a rep with a face and a name) versus the unnamed door-knocker: 8 of 41 complaints are about door-knocking.
 
-## 7b. Viral formats, November 2026 (monthly refresh)
+## 7b. Viral formats, December 2026 (monthly refresh)
+Pulled Dec 1, 2026. Label for the pull: **PROXY** (what spread in the niche, not what sold). Copy the structure, never the words. Sprout not included this month (needs Zac's logged-in session), so there is no own-post data and nothing here is TESTED or PROVEN. Facts file overrides this brain. Competitor, Reddit and review quotes are research only, never public copy. No December plan file exists yet; `data/plan/2026-11.json` was used as the template (17 URC posts, Mon, Wed, Thu, Fri; topics included roof layers, tear-off re-cut, commercial project spotlight, before-winter checklist, repair or replace).
+
+### December 2026 post plan: formats, hooks, dates, avoid list, tests
+
+**A. December slots (weekdays checked against the calendar).** Cadence stays 4 a week, Mon, Wed, Thu, Fri. December has 18 slots: Wed 2, Thu 3, Fri 4; Mon 7, Wed 9, Thu 10, Fri 11; Mon 14, Wed 16, Thu 17, Fri 18; Mon 21, Wed 23, Thu 24, Fri 25; Mon 28, Wed 30, Thu 31. Suggested mix (HYPOTHESIS, matches November's 5 reels, 8 carousels, 4 graphics, plus one holiday graphic): 5 reels, 8 carousels, 5 graphics, with one carousel a week going to LinkedIn for the commercial pillar. Dec 25 and Dec 31 are holiday slots (see C).
+
+**B. Which formats and hooks to use in December, each tied to a finding.**
+
+| # | Format and hook structure (copy the shape, not the words) | Finding and label | December use and guardrail |
+|---|---|---|---|
+| F1 | **The final walk-through.** Hook: "Did anyone walk the roof with you before the crew left?" Carousel of 5 to 6 things checked at handoff. | r/Roofing, top of month: a new-gutter post [268 upvotes, 118 comments] drew the reply [103] "...it could be so easily caught with a final quality control walk-through yet they skipped that part to save an extra 15 minutes." A RoofServ one-star review (Nov 18) lists "No final walkthrough was conducted with me." OBSERVED. Fits the Nov gap "after-the-job follow-through". | Carousel, 2 slots. Only list checks URC really does. VERIFY the walk-through process with Russell Allen or a crew lead and Carrie before posting. Real photos from URC jobs. |
+| F2 | **"Why doesn't [rain] [get in]?" mechanism explainer.** One question hook, three layers shown in order. | TikTok @1hidden_by_design, "Why Doesn't Rain Leak Through Your Roof?", 5,222,524 plays, 193,769 likes, 7,435 shares, 77 s, 65,200 followers, Nov 8. PROXY (single outlier, one account). | 1 reel, 20 to 30 s. Layers: underlayment, shingle overlap, drip edge. Crew lead checks every technical line. Links to the Nov "layer you will never see again" idea (T3). |
+| F3 | **One-detail close-up with a plain line** (ridge cap nails, boot, corner). | r/Roofing [160] on a ridge cap post: "The patch is to hide the final nails used in the last ridge cap shingle... most roofers just slap some tar on them." Homeowners read small details as care. OBSERVED. TikTok @roof.iq, flat roof corners and welds, 922,550 plays, 3,725 likes, 89 shares, 9.7 s, 3,033 followers, Nov 14. PROXY. | 2 reels of 8 to 12 s. Show what was done on a URC roof; do not claim "better than required" unless the crew lead confirms. |
+| F4 | **"Your contract names the materials. Check them."** Carousel: ask for the material list, check bundle labels on delivery day. | r/Roofing, contractor skipped the contracted GAF underlayment [701 upvotes, 726 comments]. Reply [57]: "You pay for GAF, you get GAF A company which would cut that corner without asking would cut another corner." OBSERVED. | 1 carousel (L3). Describe the homeowner's check, do not name any brand URC does not install, no warranty promises. |
+| F5 | **"Part 1 of 3" project series** from one real job (tear-off, dry-in, finish). | TikTok @hcconstructions, garage roof framing "PART 1", 75,020 plays, 1,011 likes, 79 shares, 97 s, 873 followers, Nov 21. PROXY. Fits the template's "Project spotlight" slots. | 3 posts across 2 weeks from one job with a release. Residential or commercial. |
+| F6 | **Commercial flat roof, fact first.** Hook: "A flat roof isn't flat." Then the year-end walk: drains, seams, boots. | TikTok @ramosroofingplus, "A flat roof isn't flat. It leans a quarter inch every foot...", 27,679 plays, 686 likes, 68 shares, 70 s, 288 followers, Nov 27. PROXY. The "quarter inch" figure is that creator's claim, not verified. | LinkedIn carousel plus a short video (safe harbor). Crew lead confirms the pitch figure before we state any number. |
+| F7 | **Crew humor, relatable caption, 9 to 15 s.** | @brunnonobstheroofer 481,402 plays, 8,230 likes, 156 shares, 11 s, Nov 4; @promptedbyamber "I have talked to roofers more then ppl my age" 89,222 plays, 4,799 likes. PROXY. Also serves Recruiting. | 1 reel. No safety violations on camera, release for everyone shown. |
+| F8 | **Satisfying maintenance clip** (gutters before winter). | TikTok @meekzcarpentryroofing, gutter cleaning, 34,208 plays, 218 likes, 32.6 s, 18 followers, Nov 25. PROXY (format carried the reach, not the account). | 1 reel from URC gutter footage. Gutters are a core service. |
+
+Hold or VERIFY: Spanish-language crew content again leads TikTok reach (@josueroofing01 298,130 plays at 633,200 followers; @danielmorales776 1,283,848 plays at 1,400,000 followers; @marlon.emm15 694,628 plays at 1,400,000 followers; all captions are hashtags or one Spanish line, so the format is a PROXY guess). Only if URC's crews and market support it. A response-speed clip (@pinnacleroofingexteriors, a text reply in 8.5 s, 13,082 plays) is held until URC has a real response standard and Carrie confirms it.
+
+**Hook shapes to use in captions and first frames** (structure only): "Did anyone walk the roof with you before the crew left?" / "Why doesn't [rain] get in?" / "[Number] things we check before the crew leaves" (only true counts) / "A flat roof isn't flat." / "Part 1 of 3: [job]" / "Count the [parts]" (carried from Nov).
+
+**C. December key dates and seasonal angles (only dates that can be verified from the calendar or the pull).**
+- **Tue Dec 1, Giving Tuesday** (listed in the Nov plan keydates; not a cadence day). Month of Giving (PTSD Foundation of America) only if URC confirms it for 2026 in writing; otherwise no post.
+- **Dec 10, a competitor offer ends** (Concept Roofing & Gutters, Ad Library: "$2,500 Off Your New Roof, Ends Dec 10"). Context only. No offer from us.
+- **Thu Dec 24 and Fri Dec 25, Christmas Eve and Day:** one holiday thank-you graphic, no offer or CTA (same rule as Thanksgiving; VERIFY with Carrie that it extends to Christmas). Skip the other slot or schedule an evergreen carousel for Dec 24 only if Carrie wants a post.
+- **Thu Dec 31, New Year's Eve:** one thank-you graphic with no offer. Do not print a review count (the site says "over 100", Google showed 380 on Dec 1; facts file says wait for Carrie's current count). Fri Jan 1 is outside this month.
+- **Seasonal angles (HYPOTHESIS):** cold and wet weeks bring post-install leak worry (r/homeowners "Rain : It makes me relaxed and stressed at the same time" [34 upvotes, 20 comments]; a reply [18]: "...we replaced the roof at the beginning of the year. I still find myself using a moisture meter in spots on the ceiling"). Use "what to look at in your attic after a rain" (describe the roof, never the claim). Year-end is the commercial planning window for property managers (flat roof walk, F6). No weather or storm data was pulled; do not post storm-season content without legal review.
+
+**D. What to stop or avoid in December.**
+1. **Insurance and claim language, still.** Newest Google reviews for Legacy (Nov 12), Bailey (Nov 11) and RoofServ (Oct 24) praise insurance help, and URC's own newest review (Nov 17) does too. Do not repost or echo any of it. r/homeowners reply [1] says to watch for roofers who "cover your deductible", and that waiving or rebating it is illegal in many states. That confirms the rule. Also skip content on roof age and insurance non-renewal (r/homeowners [36 upvotes], 23 comments): insurance-adjacent, legal review first.
+2. **Price anchors, "free" and fake-deadline offers.** Seen live Dec 1: "Full Roof Replacement Starting at $8,997" (Austins Roofing and Gutters, 6 rows), "New Roof As Low As $149/mo (GEORGIA ONLY)" (Southern View, Revive), "FREE Extended Warranty With New Roof" (Blue Duck), "$2,500 Off Your New Roof, Ends Dec 10" (Concept). URC has confirmed no price, offer or warranty. Never copy.
+3. **Warranty posts.** Still blocked until URC gives written terms and a callback process. Warranty scrutiny is rising (GAF thread above; the RoofServ review says the manufacturer warranty was withheld until the deductible was paid). Do not use the "10-year warranty".
+4. **Door-knock jokes and "sales" memes.** r/Roofing top-of-month thread reply [129]: "They should allow you to sell door-to-door roofing." Door-knocking is the reputation URC needs to avoid (8 of 41 Nov complaints).
+5. **Expose or "caught" clips and named-contractor critiques.** Nov's expose format stays out; this month's top r/Roofing posts are "is this normal" posts. Show URC's own finished detail instead.
+6. **Novelty and pop-culture tie-ins that say "free inspection"** (e.g. a GTA 6 meme at 8,390 plays, 183 shares) and AI or robot novelty roofs. "Free" attached to roof work is on the avoid list.
+7. **Public-adjuster and founder-story clips** (@restortionpro, @texaspublicadjuster). Insurance lane.
+8. **Do not read the pull as a drop in price or deposit fear.** Nov's quote and 50% deposit themes did not appear in this month's top-of-month sample because the queries differ (PROXY, not a fade).
+
+**E. Five test ideas for December posts** (all HYPOTHESIS, organic only; judge on shares and saves first, watch time second, follows third; need at least 5 posts of the same format or 10,000 views on one post before judging; awareness level in brackets).
+1. **"Did anyone walk the roof with you?" final walk-through carousel (L3).** One variable: opening slide as a question vs as a statement ("Here is what we check before the crew leaves"). Evidence: F1 (OBSERVED). Needs process check with Russell Allen or a crew lead.
+2. **"Why doesn't rain get in?" three-layer reel, 20 to 30 s (L1).** One variable: first frame is a water pour vs a cross-section drawing. Evidence: F2 (PROXY).
+3. **One-detail close-up reel, 8 to 12 s (L1 to L2).** One detail per post (ridge cap nails, pipe boot, drip edge) with a ground-level view of where to look. One variable: spoken line vs text only. Evidence: F3 (OBSERVED + PROXY). Carried from Nov T4 "low bar" idea.
+4. **"Your contract names the materials" carousel (L3).** One variable: slide 1 asks the question vs shows a bundle-label photo. Evidence: F4 (OBSERVED). No brand claims, no warranty claims.
+5. **Commercial LinkedIn: "A flat roof isn't flat. The year-end walk" carousel vs 30 s video (L2).** One variable: carousel vs video. Evidence: F6 (PROXY) plus the Nov commercial Reddit thread (OBSERVED). Crew lead verifies every figure first.
+Reserve: **"Part 1 of 3" job series (F5)** if a real job with a release is on the calendar.
+
+### December 2026 pull (what was scraped)
+**TikTok (clockworks/tiktok-scraper):** 5 keyword searches ("roof replacement," "roofing contractor," "roofer scam," "roof inspection," "commercial roofing TPO"), MOST_LIKED, past month, 6 each, 30 videos dated Nov 4 to Nov 30, 2026. About a third are off-topic or outside the US (UK, Philippines, Malaysia, a refrigeration video). Counts are plays, likes, shares as returned Dec 1, 2026. Captions only; spoken hooks not transcribed (VERIFY by watching).
+
+| # | Account (followers) | Date | Plays / likes / shares | Length | Caption opening (verbatim) | Format |
+|---|---|---|---|---|---|---|
+| 1 | @1hidden_by_design (65,200) | Nov 8 | 5,222,524 / 193,769 / 7,435 | 77 s | "Why Doesn't Rain Leak Through Your Roof?" | Mechanism explainer (F2) |
+| 2 | @danielmorales776 (1,400,000) | Nov 23 | 1,283,848 / 134,726 / 7,396 | 65 s | "No cirbo pa esto" | Spanish, unclassified |
+| 3 | @roof.iq (3,033) | Nov 14 | 922,550 / 3,725 / 89 | 9.7 s | "Some of the most challenging parts of flat roofing are the spots that look the simplest." | Close-up detail (F3) |
+| 4 | @marlon.emm15 (1,400,000) | Nov 12 | 694,628 / 26,046 / 526 | 100 s | "No hay escusas, no hay comoetencia" | Spanish, unclassified |
+| 5 | @brunnonobstheroofer (83,400) | Nov 4 | 481,402 / 8,230 / 156 | 11 s | "WHEN YOU HAVE 8 HOURS TO COMPLETE A JOB BUT YOU FINISHED IN 30 MINUTES!" | Crew humor (F7) |
+| 6 | @josueroofing01 (633,200) | Nov 25 | 298,130 / 5,139 / 87 | 25 s | hashtags only | Spanish crew showcase |
+| 7 | @illis_construction_ltd (7,047) | Nov 15 | 210,851 / 7,377 / 1,193 | 61 s | "Watch us repair this roof with siliconizer roof compound..." | Repair demo, product pitch |
+| 8 | @promptedbyamber (29,900) | Nov 17 | 89,222 / 4,799 / 79 | 53 s | "I have talked to roofers more then ppl my age" | Relatable caption (F7) |
+| 9 | @arizonaroofers (4,434) | Nov 30 | 81,298 / 1,525 / 47 | 19 s | "How do roofing crews manage full tear-offs in triple digit heat?" | Jobsite-conditions question |
+| 10 | @hcconstructions (873) | Nov 21 | 75,020 / 1,011 / 79 | 97 s | "CUSTOM GARAGE ROOF ADDITION | PART 1: FRAMING" | Series, part 1 (F5) |
+| 11 | @roofers_only_club (586) | Nov 11 | 73,118 / 1,893 / 177 | 61 s | "FULL ROOFING SYSTEM" | Commercial system walk |
+| 12 | @meekzcarpentryroofing (18) | Nov 25 | 34,208 / 218 / 4 | 33 s | "Take this as a sign to get your gutters cleaned and roof inspected." | Satisfying maintenance (F8) |
+| 13 | @ramosroofingplus (288) | Nov 27 | 27,679 / 686 / 68 | 70 s | "A flat roof isn't flat." | Commercial fact hook (F6) |
+| 14 | @866bestchoice (511) | Nov 23 | 8,390 / 214 / 183 | 18 s | "Best Choice Roofing offers FREE roof inspections in Vice City too" | Pop-culture tie-in (avoid) |
+
+Not classified or skipped: a roof-robot novelty clip (217,670 plays), insurance-lane clips (@restortionpro, @texaspublicadjuster), non-US or non-roofing clips. Account follower counts are as the scraper returned them.
+
+**YouTube Shorts (streamers/youtube-scraper):** failed twice. Both runs (3 queries with the month filter, 2 queries with the year filter) returned NO_VIDEOS for every query. No Shorts data this month. VERIFY the actor or try another Shorts actor next month.
+
+**Repeatable formats, counts (judgment-grouped from the 30 TikToks):** mechanism or detail explainers 5 (rows 1, 3, 11, 13, 9), Spanish-language crew content 3 (rows 2, 4, 6), crew humor and relatable captions 3 (rows 5, 8 and @joeydoesathing, 38,406 plays), series 1, satisfying maintenance 1, repair demo 1, pop-culture 1. Compared with November (expose and second-look top, tear-off reveal second): this month the top English-language hits are explainers and close-up detail, while expose clips are absent from the top rows. The query set differs (Nov searched "storm damage roof" too), so this is a PROXY shift, not a trend.
+
+**Reddit (automation-lab/reddit-scraper, Dec 1):** the six all-Reddit industry queries (top, past month) returned 48 posts that were almost all off-topic, so they were discarded. Usable: r/Roofing top of the month (15 posts, 90 comments; top post "Roof replaced today. I came home to a ridge vent cut into my finished living space with cathedral ceiling." [10,462 upvotes, 519 comments, Nov 24]), r/homeowners searches (10 posts, 40 comments). r/Atlanta and r/Georgia roof searches returned 4 posts, none about roofing. Detail is in `data/research/urc.md`.
+
+**Meta Ad Library (Dec 1, ACTIVE, US, limit 25):** "roof replacement Georgia" (183 matches, 25 rows read), "commercial roofing TPO Atlanta" (3 rows), "Legacy Roofing Buford" (0 rows). A search for "Roof Sheriff" returned unrelated pages, so whether that advertiser's Nov ads stopped is unknown. Format, body text, CTA and spend are not in the tool. No ad started before Sep 30, 2026, so no LONG-RUNNER. Details in `data/research/urc.md`.
+
+**Google Maps reviews (compass/Google-Maps-Reviews-Scraper):** URC plus Legacy, Bailey and RoofServ, 12 newest each; 48 reviews pulled, 40 read (RoofServ 4 of 12 read). Counts Dec 1 vs Nov 8: URC 380 vs 379, Legacy 315 vs 312, Bailey 171 vs 169, RoofServ 382 vs 381, all 4.9 or 5.0. See research file.
+
+**Not run:** Sprout (needs Zac's session), Instagram, Google search People Also Ask (no actor run this month), Google Ads Transparency, YouTube Shorts (failed), BulletROOF, SkyShield, Magnolia, Star Plus, The Roof Clinic reviews (not re-pulled).
+
+**Cost:** about $0.7 estimated in Apify credits (the tools do not return cost; one TikTok run timed out and its status is unknown, so it may have been billed twice, about $0.15 more). Well under the $5 cap. VERIFY in the console.
+
+### Previous months
+
+#### Viral formats, November 2026 (monthly refresh)
 Label for this whole section: **PROXY.** It shows what spread in the niche, not what sold. Copy the structure, never the words. Instagram: not run (brief said no Instagram scrape; treat as unreachable). No virality tool (Virlo and similar) was used.
 
 **Pull:** TikTok keyword search (clockworks/tiktok-scraper): "roof replacement," "roofing contractor," "roofer scam," "roof inspection," "commercial roofing TPO," "storm damage roof"; MOST_LIKED, past month, 15 each, 90 unique videos dated Oct 9 to Nov 8, 2026. YouTube Shorts (delicious_zebu keyword scraper): the "this month" filter returned 0, so I used "this year": 24 Shorts, only 4 posted in the last 30 days. Hooks below are the caption's opening line (emojis removed), not the spoken line; spoken hooks were not transcribed (VERIFY by watching). Counts are plays, likes, shares as the scraper returned them on Nov 8, 2026.

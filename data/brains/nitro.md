@@ -112,7 +112,114 @@ Sources: Reddit 90 posts and 630 comments from 8 searches (posts dated Nov 8, 20
 3. Warranty and support as shown proof, once the real terms are confirmed. Hitec claims US support in Google text ads; no servo brand warranty creative was seen on Meta.
 4. Educational "why it failed" content (long horn, voltage, gears), which Reddit answers weakly and in a hostile tone.
 
-## 7b. Viral formats, November 2026 (monthly refresh)
+## 7b. Viral formats, December 2026 (monthly refresh)
+Pulled Dec 1, 2026. TikTok (clockworks/tiktok-scraper): 4 searches (rc servo, rc buggy racing, rc crawler, rc drift), 6 per search requested, past month, most-liked sort, 24 videos returned, Nov 4 to Nov 30 posts. YouTube Shorts (streamers/youtube-scraper): same 4 themes, Shorts only, past month, 18 rows returned (one row was a search-page link with no data, so 17 Shorts). Reddit: 6 industry searches plus r/savannah. Meta Ad Library: 6 searches, US, ACTIVE. Sprout: not included this month (needs Zac's logged-in session), so there is no own-post data and nothing here is TESTED or PROVEN. Instagram and virality tools: not run. All viral-format findings are **PROXY**: they show what spread, not what sold. Copy structure, never words. Sample is small (24 TikToks, 17 Shorts), and 4 of the TikToks and 4 Shorts are off-niche, noted below.
+
+### December post guide (this section drives what Nitro Pro posts in December 2026)
+Cadence stays Mon, Wed, Fri plus one new best-seller product video a week (from the Nov plan template, data/plan/2026-11.json; no December plan file exists yet). The slate below is a suggestion for Zac to turn into the December plan. Every number on screen comes from Nitro Pro published data and client approval. Brain rules still apply: LiPo safety needs written sign-off, no offer without written confirmation, no warranty claim until the warranty page is read.
+
+**1. Formats and hooks to use in December, each tied to a finding**
+| Use | Hook (structure, our words) | Finding and evidence | Label |
+|---|---|---|---|
+| A. Servo as the star, one visible payoff, 10 to 17 seconds | "Watch the arm. It does not move." (bench, weight on arm, slow motion, approved number on screen) | A hopping-servo RC lowrider clip reached 90,989 views, 3,934 likes, 508 shares in 17 s (TikTok, Nov 30, 44.1K followers). A servo-copies-my-moves Short reached 284,252 views (Nov 13). A 12 s servo tester clip reached 125,453 views (Nov 9). Servo how-to Shorts with no payoff stayed under 1,400 views (Z-bend, 1,180 views, 48 s). Motion shown beats servo explained. | PROXY |
+| B. Measured spec on camera | "This is the torque we publish. Here is the scale reading." | Reddit still distrusts numbers: "None of the c ratings are real." (17 upvotes, Jan 2026, carried from the Nov pull) and this month's thread where a buyer was sold a "winch servo" as a steering servo (r/SCX24, Nov 13, comments 7 and 5 upvotes). Buyers cannot tell servo types or ratings apart. Only possible if the client runs a real bench test. | OBSERVED (Reddit), HYPOTHESIS (that it converts) |
+| C. Parts arrive, race prep | "Been waiting months for these." (new servo or pack out of the box, then on the car) | A crawler parts-arrive clip reached 35,701 views, 6,055 likes, 466 shares in 14.6 s (TikTok, Nov 27, 4,957 followers). Anticipation and unboxing give a gift-season fit. | PROXY |
+| D. One obstacle, one repeated title, 13 to 20 s | "[Car] challenge: [one obstacle]" repeated weekly in the same shape | One YouTube channel (12.1K subs) posted the same 13 s crawler challenge four times in Nov: 2,507,441, 1,187,995, 1,039,467 and 841,099 views. Same shape, same title, repeated. Serves the weekly best-seller video: same cut every week. | PROXY |
+| E. Wallet and upgrade-spiral humor | "It's only a servo, I said." | r/rccars "I may have a problem…" reached 400 upvotes (Nov 9). Top replies: "The way I see it, so long as your daily finances are covered and you're not going into debt for the hobby, you don't have a problem." (9). Last month's wallet humor TikToks (59K to 94K views) point the same way. Fits a year-end and gift mood. | OBSERVED (Reddit), PROXY (TikTok) |
+| F. Tech Tip: why parts fail | "That servo did not fail. The horn was too long." or "Plastic gears are the fuse." | Reddit failure threads: plastic gears stripped on two RTR cars (r/rccars, Oct 31, top reply 10 upvotes: "...plastic ring and pinion on a brushless truck is certainly a decision"). Buyers want causes, not brands. No brand claims, no numbers needed. | OBSERVED |
+| G. Parts-support angle (warranty gated) | "Parts you can actually buy." (show a servo and its spare gear set) | "Because if something breaks, there is next to no way to get replacement parts without buying another car." (25 upvotes, r/rccars, Nov 12, about toy-grade cars). Hobby-grade parts availability is a reason buyers give for paying more. Any warranty wording waits for the real warranty page. | OBSERVED |
+| H. List or class guide (carousel, 5 cards or fewer) | "Pick your servo by class: 1/10 off-road, 1/10 on-road, 1/8 off-road, 1/8 on-road." | List Shorts hit 1,507,139 and 1,266,472 views (Lethal Trends, Nov 2 and 5, 1:25 to 1:30). Google PAA still asks "What's a good servo..." type questions. Model names and numbers only from published data. | PROXY |
+
+**Suggested December slate (Mon, Wed, Fri, plus weekly best-seller video; Zac sets the final plan)**
+| Date | Type | Topic | Tied to |
+|---|---|---|---|
+| Wed Dec 2 | Reel | Tech Tip: the long horn, or plastic gears as the fuse | F |
+| Fri Dec 4 | Reel | NEW best-seller product video (same shape every week) | D |
+| Mon Dec 7 | Graphic | Optional thank-you for Pearl Harbor Remembrance Day, no sale tie. Client call. | key dates |
+| Wed Dec 9 | Reel | Servo held under load, slow motion | A |
+| Fri Dec 11 | Carousel | Pick your servo by class (gift-season framing, no price claims) | H |
+| Mon Dec 14 | Reel | NEW best-seller product video | D |
+| Wed Dec 16 | Reel | Measured spec on the bench (only if the client runs the test) | B |
+| Fri Dec 18 | Reel | Parts arrive, race prep | C |
+| Mon Dec 21 | Reel | NEW best-seller product video | D |
+| Wed Dec 23 | Graphic | Holiday greeting, no sale, last post before Christmas | key dates |
+| Fri Dec 25 | none | Christmas. Recommend no post. Zac decides. | key dates |
+| Mon Dec 28 | Reel | Year of racing re-cut from existing footage | existing footage |
+| Wed Dec 30 | Reel | "It's only a servo, I said." bench humor | E |
+Offer posts (FREESHIP over $249, 5% sign-up, any sale) run only if the client confirms in writing that the offer is live and its dates. Not in the slate by default.
+
+**2. December key dates and seasonal angles (only dates I can verify)**
+- Dec 1 (Tue): Giving Tuesday, in the Nov plan key dates. Not relevant to Nitro Pro. No post.
+- Dec 7 (Mon): Pearl Harbor Remembrance Day. Optional thank-you graphic in the Veterans Day style, no offer. Client call; the Nov plan did not set a rule for it.
+- Dec 4 (Fri) at sundown to Dec 12 (Sat): Hanukkah 2026. VERIFY before using. No post planned.
+- Dec 21 (Mon): winter solstice, shortest day. Context only, no planned post.
+- Dec 22 (Tue): Direct RC's "Black Friday Pre-Sale" ad said it ran "through Dec 22" (read Nov 9, ad 1665598775254351; not seen again in the Dec 1 pull). Retail discount pressure ends around then (OBSERVED in Nov, VERIFY).
+- Dec 24 (Thu) and Dec 25 (Fri): Christmas Eve and Christmas. Fri Dec 25 falls on the Friday slot.
+- Dec 31 (Thu) and Jan 1 (Fri): New Year's Eve and New Year's Day. Jan 1 is a Friday slot in January.
+- Seasonal angle (HYPOTHESIS): gift and upgrade season. Evidence: last month's TikTok "It'll be here quicker than you think. Don't forget them upgrades too #christmas" (94,240 views), this month's "Been waiting months for these" parts-arrive clip (35,701 views), and retailer ads (Direct RC "Up to 30% OFF RC Upgrades!" started Dec 1).
+- NOT verified, do not state: holiday shipping cutoff dates, any December race or industry event, Savannah weather. Ask the client for ship-by dates and any race calendar before a gift or event post.
+
+**3. What to stop or avoid in December**
+- Do not post servo how-to or explainer clips with no visual payoff. Servo how-to Shorts stayed at 1,180 to 1,366 views while motion demos hit 125,453 to 284,252 (OBSERVED, small sample).
+- Do not chase crawler, mini-RC or toy-grade reach. The top YouTube clips (MN82 mini crawler, 2.5M views; $35 drift car) come from budget buyers. Buyers at $130 to $205 are racers (HYPOTHESIS, unchanged).
+- Do not match retailer percent-off posts. Direct RC runs "Up to 30% OFF RC Upgrades!" (started Dec 1) and "Cyber Week Deals Are Live!" (Nov 30). No offer without written client confirmation; never invent a discount.
+- Do not post LiPo safety or charging content without written sign-off. This month's LiPo threads stay small (3, 5, 10 upvotes) and include a 27-upvote reply calling NiMH "not volatile like LIPOs". Do not repeat any "safe" comparison about any battery.
+- Do not use the Google AI Overview figures (for example servo speeds and torque ranges for 1/8 buggy steering, and the 350 to 450 oz throttle servo figure). AI text, not Nitro Pro data. Not usable.
+- Do not state warranty terms. The Nov warranty question is still open. Searchers now ask "How long is the arrma warranty?" and search "rc servo warranty replacement" and "claim" (OBSERVED, no volumes), so the topic matters, but the page must be read first.
+- Do not copy Reddit or competitor wording. Quotes here are research only.
+- Do not use "best," "fastest," "strongest," "safe," "bombproof," or competitor names.
+
+**4. Five test ideas for December posts (all HYPOTHESIS, organic first, one variable each)**
+1. **Held under load, slow motion.** Level 1. Finding: A, motion servo clips at 90,989 to 284,252 views. Hook: "Watch the arm. It does not move." Variable: first line (weight named vs "does not move"). Metric: shares per view and watch time. Sample: 3 posts, at least 1,000 views each. Existing bench footage if any; else part of a bench session.
+2. **Our number, measured.** Level 3. Finding: B, Reddit rating distrust and servo-type confusion. Hook: "This is the torque we publish. Here is the scale reading." Variable: test on camera vs spec card only. Metric: saves and replies. Sample: 2 posts. Do not make it if the client cannot show a real reading.
+3. **Parts arrive, race prep.** Level 1 to 2. Finding: C, 35,701 views and 6,055 likes in 14.6 s. Hook: "Been waiting months for these." Variable: opening shot (box opening vs part on the car). Metric: shares and follows. Sample: 3 posts. Real parts, real bench.
+4. **Same-shape weekly best-seller video.** Level 3 to 5. Finding: D, one title and shape repeated four times at 841,099 to 2,507,441 views. Variable: hold the shape fixed (13 to 20 s, one part, one payoff); change only the part each week. Metric: watch time, then add-to-cart. This is the paid candidate. Fix the 658 KB, 139-script home page first.
+5. **"It's only a servo, I said."** Level 1. Finding: E, 400-upvote spend thread plus the wallet-humor TikToks. Hook: "It's only a servo, I said." Variable: owner voice vs on-screen text only. Metric: shares and follows. Sample: 3 posts. Needs a team member who agrees to be the face (VERIFY).
+Held back until gated items clear: C-rating explainer (PAA this month: "Does the C rating on A LiPo battery matter?", "Is A higher C rating better?"; Reddit reply with 5 upvotes: "C rating is how much the battery can provide.  The motor and ESC draw power, and the battery doesn't push power."). It is a battery spec post, not a safety post, but every number must come from Nitro Pro published data and the client must approve it.
+
+### Top posts used (TikTok, most liked, past month; views / likes / shares; length; posted; account followers)
+| # | Caption start (verbatim) | Views / likes / shares | Length | Date | Followers | Link |
+|---|---|---|---|---|---|---|
+| 1 | "Finals M4 Fringe A SigEp B #cmubuggy" (off-niche: human buggy race, not RC) | 381,176 / 17,111 / 1,101 | 142 s | Nov 29 | 24.6K | https://www.tiktok.com/@daily.therapgame/video/7713504002884865294 |
+| 2 | "@@GENUINE Car Club on tha switches makin his 59 show dancer do them crazy bunny hopps and seesaws powered by 4 PISTONPUMP competition series hopping servos" | 90,989 / 3,934 / 508 | 17 s | Nov 30 | 44.1K | https://www.tiktok.com/@kustomrclowriders/video/7714113439622253838 |
+| 3 | "Not an expert, just having fun and enjoying my MN82 New rear shocks setup" | 87,463 / 5,394 / 954 | 43 s | Nov 15 | 924 | https://www.tiktok.com/@cocacrc82.ph/video/7708385972026723604 |
+| 4 | "@️cam #rc #rccrawler #trx4 #fyp #hitadig" | 75,286 / 5,988 / 277 | 10 s | Nov 14 | 2,339 | https://www.tiktok.com/@damon4.0/video/7708116928790875406 |
+| 5 | "Been waiting months for these #trucktok #rc #scx24 #crawler" | 35,701 / 6,055 / 466 | 15 s | Nov 27 | 4,957 | https://www.tiktok.com/@eastcoastcrawling/video/7712964219246857486 |
+| 6 | "Unimog Truck, rc car. Original Standard MN333" | 30,942 / 1,202 / 38 | 29 s | Nov 25 | 217.9K | https://www.tiktok.com/@rcgaspol/video/7712105381702700295 |
+| 7 | "RC BUGGYLAND BEOGRAD" (shop ad, Serbia) | 26,824 / 578 / 108 | 48 s | Nov 28 | 13.2K | https://www.tiktok.com/@rcbuggyland/video/7713311193083006260 |
+| 8 | "Huss Huss Huss huss #rc #scx24 #crawler" | 24,977 / 2,590 / 230 | 10 s | Nov 29 | 4,957 | https://www.tiktok.com/@eastcoastcrawling/video/7713679434439527693 |
+| 9 | "I need a new servo mount badly" | 21,797 / 436 / 14 | 12 s | Nov 24 | 28 | https://www.tiktok.com/@mini_rig_mayhem/video/7711540606685760781 |
+| 10 | "Real mud, real ruts. How would you get through?" (off-niche: mobile game promo) | 20,423 / 1,027 / 61 | 25 s | Nov 24 | 228 | https://www.tiktok.com/@playrc4x4/video/7711255842745617678 |
+| 11 | "rc drift 1/64" | 16,887 / 913 / 187 | 33 s | Nov 25 | 2,542 | https://www.tiktok.com/@daviddao86/video/7712077352720715026 |
+| 12 | "IS $1300+ INSANE for this rc buggy or is this a sick deal??" | 10,695 / 572 / 29 | 43 s | Nov 16 | 1,161 | https://www.tiktok.com/@a.to.z.rc/video/7708788061659745550 |
+| 13 | Servo selection guide, Spanish (SG90, MG90, MG996, DS3225MG), electronics not RC racing | 8,494 / 853 / 147 | 160 s | Nov 26 | 7,786 | https://www.tiktok.com/@tostatronic/video/7712314177473367314 |
+| 14 | "The Nitro Buggy Super Pole action at AMS here in Cullman, AL is fast and furious." | 5,217 / 257 / 11 | 76 s | Nov 14 | 56.4K | https://www.tiktok.com/@rcallday365/video/7708151780911140109 |
+| 15 | "Lowering rear differential oil in my RC10B84.1 4wd buggy" | 4,301 / 286 / 6 | 43 s | Nov 4 | 1,830 | https://www.tiktok.com/@gage_dewsnup_racing/video/7704178778532007182 |
+| 16 | "Nitro racing, 1/8 buggy's." (AMain Hobbies repost, #schumacherrc) | 4,203 / 261 / 22 | 38 s | Nov 6 | 1,288 | https://www.tiktok.com/@officialrckit/video/7705127443895536928 |
+Not used: a Burmese motivational clip (2,300 views) and a toy-store drift ad (24,527 views, 699.7K followers, store promo).
+**Racing reach was low again.** Nitro and 1/8 buggy racing posts got 4,203 to 5,217 views. Servo search results came from a lowrider hop clip, parts mounts and electronics guides, not racers.
+
+**YouTube Shorts (OBSERVED; Nov 2026 unless noted)**
+- Mini Car Addict (12.1K subs), MN82 PRO Toyota Land Cruiser crawler "Off Road challenge", 13 s: 2,507,441 views, 10,000 likes (Nov 8); 1,187,995 (Nov 15); 1,039,467 (Nov 6); 841,099 (Nov 9). https://www.youtube.com/shorts/lDtD9C-lUiM
+- Lethal Trends (260K subs): "5 FASTEST RC Cars That Are Faster Than SUPERCARS!" 1,507,139 views, 46,000 likes, 1:25 (Nov 2) https://www.youtube.com/shorts/b61aiBJxod4 ; "5 RC Rock Crawlers That Climb IMPOSSIBLE Hills!" 1,266,472 views, 32,000 likes, 1:30 (Nov 5) https://www.youtube.com/shorts/1mDAYHX7uY4 . Same list format as last month.
+- Tami Rc Garage (48.2K subs): "Can These RC Cars Survive the Stairs?" 621,265 views, 19 s (Nov 24) https://www.youtube.com/shorts/aGYwWGbdVno ; "Can This $35 RC Drift Car Beat the Cybertruck?" 223,160 views, 16 s (Nov 27) https://www.youtube.com/shorts/QA76yjRZxlM
+- Nikola Tech (18.2K subs, Arduino electronics, not racing): "I Made a Servo Copy My Moves!" 284,252 views, 10 s (Nov 13) https://www.youtube.com/shorts/UJDwI8cCo10 ; servo tester on a 3.7V battery 125,453 views, 12 s (Nov 9) https://www.youtube.com/shorts/vxiKCSLBwio
+- Makisig RC Garage (97.7K subs): "Tiny Truck, Serious Engineering! RC Semi Metal Fabrication & Steering Servo Install" 66,627 views, 1,100 likes, 1:27 (Nov 2) https://www.youtube.com/shorts/QKVL91UbPyY
+- Eric Robb (16.9K subs): "The Z-Bend: How I Link a Servo to a Control Surface" 1,180 views, 48 s (Nov 27) https://www.youtube.com/shorts/lduaaK-VwYo
+- Off-niche, not used: BabonVlogs mini drift (1,419,950 views, 0 likes reported), MrCarSounds vocal recreation (328,249 views). Likes of 0 on some rows mean the scraper did not return likes, not zero likes.
+
+**Repeatable formats this month (PROXY; 8)**
+1. Servo or part as the star with motion (hop, copy my moves, tester sweep). Strongest fit for Nitro Pro.
+2. One obstacle, one title, repeated weekly (Mini Car Addict, 4 clips, 841K to 2.5M views).
+3. POV or on-board cam, no talking, 10 s (damon4.0, 75,286 views).
+4. Parts-arrive anticipation (35,701 views, 6,055 likes).
+5. Survive-the-test or versus (stairs, $35 vs Cybertruck).
+6. List and superlative (Lethal Trends, 1.27M to 1.5M views).
+7. Price-question hook and wallet humor ("IS $1300+ INSANE ... or a sick deal??", the 400-upvote Reddit thread).
+8. Bench maintenance how-to (diff oil, Z-bend, servo mount). Low reach unless the first second shows a payoff.
+
+### Previous months
+#### Viral formats, November 2026 (monthly refresh)
 Pulled Nov 8, 2026. TikTok: 5 keyword searches (rc servo, rc crawler, rc drift, rc buggy racing, rc car upgrade), 20 videos each, past month (Oct 10 to Nov 8), most-liked sort, 100 videos. YouTube Shorts: 58 Shorts for 4 keywords, relevance order, no 30-day or views filter worked (first attempt returned nothing), so only some are inside 30 days. Instagram: NOT RUN (instruction), treat as unreachable. Virality tools (Virlo etc.): not run. All of this is **PROXY**: it shows what spread, not what sold. Copy structure, never words. Many top results are off-niche (kids' toys, a mobile game, Indonesian and Myanmar sellers) and are noted as such.
 
 **TikTok posts selected (OBSERVED; views / likes / shares; account followers)**
