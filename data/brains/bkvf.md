@@ -148,7 +148,83 @@ Client-side. Basecamp approvers: Meg (Hershey), Bryan (Coburn), Rob (Vaughan), H
 - **Next test ideas (HYPOTHESIS, not proven; organic first, then Meta):** (1) L1 Veterans Day hero Reel, quiet true moment from event footage (Wed Nov 11). (2) L3 "Where your gift goes" static ad on Meta for Giving Tuesday, only with sourced numbers from the client (the donor fear is "what % reaches veterans"). (3) L3 program list "three free things." (4) L2 mentor to camera, "Being asked." (5) L4 event proof total. (6) L5 Giving Tuesday Meta ad, one action, only after the donation tracking check in section 11. Full detail for 1, 3, 4 and 5 is in section 14.
 - **Needs from the client (VERIFY):** sources for the 75 cents and impact numbers, giveaway terms, releases, brand kit, how to refer to the founder, the Charity Navigator and Candid status.
 
-## 14. Viral formats, November 2026 (monthly refresh)
+## 14. Viral formats, December 2026 (monthly refresh)
+**Everything here is PROXY or OBSERVED: it shows what spread or what competitors run, not what raised money or helped BKVF. Nothing is TESTED or PROVEN.** Pulled Dec 1, 2026. Sprout not included this month (needs Zac's logged-in session), so there are no own-post numbers and none are estimated. TikTok: 5 keyword searches (veteran mental health, veteran peer support, veterans giving tuesday, veteran christmas holidays, veteran nonprofit), most liked, past month, US, 40 results, about 20 on topic. YouTube Shorts: 4 searches, only 6 videos came back (3 of 4 queries returned no videos), so the YouTube sample is thin. Instagram not attempted. The "hook" is the caption's first line, verbatim; spoken hooks were not transcribed. Copy structure, never words. Creator handles not recorded. Some clips look staged or dramatized.
+
+### December post guide (this section drives what BKVF posts in December 2026)
+There is no December plan file yet. Basis: BKVF's rows in data/plan/2026-11.json (Mon, Wed, Thu, Fri cadence; mix of Carousel, Reel, Graphic; "Holidays can be heavy" carousel on Nov 23, Thanksgiving graphic on Nov 26, Giving Tuesday carousel on Nov 27 and graphic on Nov 30), the plan guardrails, and sections 3, 4 and 9 of this brain. The facts file overrides this brain. Every December post still needs client approval (section 10).
+
+**1. Formats and hooks to use (each tied to a finding)**
+| Use | Hook shape (structure only) | Format | Finding and label |
+|---|---|---|---|
+| Giving Tuesday follow-through, Dec 1 to 2 | One plain action: "Give at bkvf.org." Name one real thing a gift funds, only from a client-sourced number | Graphic or carousel, Meta only | Competitors ran a plain "Give Back This Giving Tuesday" (id 1901301144230843) and several "Double your gift" ads (ids 1724200505718176, 1067501293028741), all started Nov 30 (OBSERVED). BKVF has no confirmed match, so plain wins. Reddit: Giving Tuesday threads ask for "reputable local nonprofits" (18 upvotes, r/Charlottesville) (OBSERVED, PROXY for BKVF) |
+| Year-end give, Dec 14 to 31, Meta | "Where your gift goes" with Form 990 or audited numbers; or a named event total (Classic Golf Tournament, Oct 26) once the client supplies the number | Static graphic, carousel | The donor fear is where the money goes: Dec Reddit title 1,079 upvotes (r/CPTSDmemes), Nov threads 117 and 82 upvotes, Google PAA "What veterans charity gives the highest percentage?" (OBSERVED search, PROXY demand). Blocked until sources arrive (open item 4) |
+| Holidays can be heavy, Dec 16 to Jan 1 | One plain feeling line, then a pointer: "If the holidays feel heavy, you are not the only one at the table who feels that way." then CIP or the crisis block | Text-card carousel or still graphic | A text-on-screen feeling line reached 97,948 views, 15,990 likes, 2,781 shares (TikTok, Nov 7) (PROXY). Nov 23 plan row already uses this angle. Crisis block verbatim on every one |
+| Check on someone you served with | "Send the message. Check on one person you served with this week." | Short Reel or text card, sincere not funny | Help for Heroes UK "check on your oppos" ad, 4,489 views, 511 likes, only 1 share (Nov 30) (PROXY, UK, weak sharing). Fits "Connection is Prevention" (HYPOTHESIS) |
+| Program explainers (free, weekly, online) | "Three free things BKVF offers veterans and families, all online." or "What happens at a Connection is Prevention meeting?" | "Did you know" carousel or 15 to 25 s Reel | "Did you know" benefit lists got the most shares on small accounts: 6,566, 3,493 and 1,077 shares (Nov 9 to 12) (PROXY). Searches: "Veteran support groups online," "Veteran peer support groups near me" (OBSERVED related searches). VERIFY the CIP time and the other group names before posting (Google's AI Overview gave different names and Tuesday times, PROXY, unconfirmed) |
+| Who answers when you reach out | "If you reach out, here is what happens next." Only if the client confirms its response steps | Carousel | Reviews of comparable groups: unanswered calls and "no available" after applying, new in Dec for Operation Stand Down Tennessee and Operation Homefront (OBSERVED, small samples). HYPOTHESIS that a clear next step builds trust |
+| Peer voice from a released interview | First spoken line from Luke Henderson or a TN sit-down, as in data/formats/bkvf.md | Reel | Own Sprout data is from Jul to Sep and was not refreshed (Nov block). Reddit: "active-duty military weren't the right people to talk to, but vets were" (12 upvotes, r/Veterans) (OBSERVED, PROXY). Not a repeat of the same interview back to back (facts file) |
+| Thank-you and remembrance, no ask | "Thank you" graphic with a real photo | Graphic | Facts: Nothing Bundt Cakes thank-you ran Nov 19. Same style for any December donor or partner thank-you once the client OKs the name |
+
+**2. December key dates and seasonal angles (only dates verified in the plan file, the facts file or the calendar)**
+- **Tue Dec 1, Giving Tuesday** (plan keydates: "December plan carries the day. Donation asks run on Meta, never TikTok"). Today is the run date, so the day-of post is already due; a Dec 2 thank-you to everyone who gave is the follow-up. Competitors started Giving Tuesday ads Nov 30 and Dec 1 (OBSERVED, section Competitors in data/research/bkvf.md).
+- **Mon Dec 7, National Pearl Harbor Remembrance Day** (calendar date, a Monday). Remembrance graphic, no ask, no sale. Optional, client choice (HYPOTHESIS that it fits; no BKVF history of posting it is in this pack).
+- **Sat Dec 12, Nothing Bundt Cakes, Aiken SC "teaming up again"** (facts file, from Rob). The facts file says do not say what the Dec 12 event is. It is a Saturday and the plan has no Saturday posts, so any mention goes Thu Dec 10 or Fri Dec 11, only with Rob's OK on wording and with the same thank-you style as Nov 19. VERIFY what can be said.
+- **Dec 24 (Thu), Dec 25 (Fri):** holiday graphic with the crisis block, thank-you only, no ask. Same rule the plan set for Thanksgiving ("BKVF carries the crisis block"). Holiday isolation is a live theme in the veteran threads (r/Veterans "How to make friends?", 19 upvotes) (PROXY).
+- **Thu Dec 31 and Fri Jan 1:** year-end last call for 2026 gifts and a New Year "first step" post (CIP). Any "counts for 2026 taxes" wording needs the client's say-so (VERIFY with Danielle or Haley). Meta only for the ask.
+- **Sat Dec 19, Wreaths Across America National Wreath Laying Day** is usually the third Saturday of December; the date was not confirmed in this pull and Nashville local-page ads were seen in Nov (PROXY). VERIFY before using. Not a BKVF event in the facts file.
+- **Weather and industry events:** none verified. Do not post a weather angle.
+- **Baja Gold turkey giveaway** ended in Nov; no December creative until the client says if Baja Gold continues (open item 3).
+
+**3. What to stop or avoid in December**
+- Do not use "Double your gift," "doubled," "match" or any urgency counter unless the client confirms a real match in writing (competitors use it; OBSERVED). No fake urgency.
+- Do not copy dramatic distress clips. The biggest TikTok result for "veteran mental health" was archival footage of traumatized soldiers (1,367,236 views, 100,696 likes, Nov 8) and the next was a police-and-PTSD-episode clip (288,775 views); both show people in distress and clash with the safe-messaging rules (PROXY).
+- Do not copy staged "kindness surprise" clips ("teen cashier paid the whole bill," "Her Coworkers Saved the Biggest Christmas Gift," Nov 13 and 30) or "Meet Don" style personal fundraising asks (TikTok donation ask is banned for BKVF).
+- Do not use insider humor or POV jokes about PTSD or VA ratings (Nov rule, still holds).
+- Stay out of politics. The top Nashville veteran threads were about highway and plaza naming and a roadside sign (873, 337 and 59 upvotes), and a veteran there wrote that parts of the vet community give him "massive ick" (25 upvotes). No naming, no officials, no election content (OBSERVED, PROXY).
+- No "most reputable," "top rated," "best veteran charity" or any rating claim. Searchers ask "What is the most reputable veterans charity?" and Google's AI answers named other groups, not BKVF (OBSERVED, PROXY).
+- No recurring-gift push as the only ask. Donor-fatigue threads dislike "endlessly hound" asks (low upvotes, PROXY). Offer one gift first.
+- No mention of any other organization's reviews, and nothing about Warriors Heart in public copy.
+- Keep the Nov rules: no "22 a day," no method or place, no "committed suicide," "died by suicide" only, crisis block verbatim, no "13-week" for CIP, no Jenn, Chris "Slick" Cathers by exact name, nothing about the founder's status.
+
+**4. Five test ideas for December posts (HYPOTHESIS, not proven; organic first, then Meta; donation ask on Meta only)**
+1. **L5 Giving Tuesday thank-you and plain year-end ask, Dec 2 then Dec 14 to 31 (Meta).** Hook: "Thank you. Here is one way to give before the year ends: bkvf.org." One line on one funded thing, from a client-sourced number only. Tied to: competitors' plain "Give Back This Giving Tuesday" ad and the Giving Tuesday local-nonprofit threads (OBSERVED, PROXY). Decider: link clicks to bkvf.org/donate, then gifts (after the donation tracking check in section 11).
+2. **L2 "Holidays can be heavy" plain-feeling text card, Dec 16 or 17.** Hook: one calm line naming the feeling, then "You are not the only one at the table who feels this way." Beats: 3 text slides, crisis block verbatim on the last slide. Tied to: the feeling-line format (97,948 views, 2,781 shares) and the Nov 23 plan row (PROXY). Decider: shares, saves, replies handled per the moderation rule (section 14 Nov note, idea 5).
+3. **L2 "Check on one person you served with" Reel or card, week of Dec 21.** Hook: "Send one text this week to someone you served with. That is all." Beats: quiet shot (hands, phone, table), text card, end card bkvf.org and crisis line. Tied to: the UK check-in ad and Connection is Prevention (PROXY, HYPOTHESIS). Decider: shares and comments. Not funny, not staged.
+4. **L3 "Three free things, all online" carousel, week of Dec 7.** Hook: "Three free things BKVF offers veterans and families, all online." Beats: CIP (free, confidential, weekly, clinically led, peer-supported), Family and Caregiver Connection, Meditation Group, bkvf.org on the end slide. Tied to: "Did you know" lists got 1,077 to 6,566 shares (PROXY) and "Veteran support groups online" searches (OBSERVED). Decider: saves, shares, CIP registrations. Blocked until the client confirms current days and times.
+5. **L4 "What happens when you reach out" carousel, week of Dec 14.** Hook: "You reach out. Here is what happens next." Beats: step 1, step 2, step 3, one plain line on cost (free, if the client confirms), crisis block. Tied to: unanswered-call and "no available" complaints in comparable-group reviews (OBSERVED, small samples) and Reddit's trust fears (PROXY). Decider: saves, replies, Request Clinical Support form starts (never used for ad targeting). Blocked until Meg or Haley confirm the real intake steps.
+
+### Top posts used (TikTok, most liked, past month; views, likes, shares, length, posted, account followers)
+| # | Caption hook (verbatim) | Format | Len | Views | Likes | Shares | Posted | Followers |
+|---|---|---|---|---|---|---|---|---|
+| 1 | "A haunting collection of archival footage showcases the severe, lasting psychological toll inflicted on World War I combatants..." | Archival distress footage | 40 s | 1,367,236 | 100,696 | 3,722 | Nov 8 | 7,031 |
+| 2 | "Kind Officer Helps Veteran During PTSD Episode" | Bystander clip | 42 s | 288,775 | 37,969 | 563 | Nov 17 | 793 |
+| 3 | "POV: Trying to catch up to 100% before the new bill kicks in." | POV, VA rating | 13.7 s | 153,717 | 6,841 | 961 | Nov 16 | 3,824 |
+| 4 | "There's a veteran program that gives away an RV every month." (paid partnership) | "Did you know" benefit | 34.9 s | 114,821 | 6,328 | 6,566 | Nov 11 | 2,215 |
+| 5 | "As a veteran with PTSD, Sometimes you get stuck in these moods where nothing is wrong, but nothing feels okay." | Text-on-screen feeling line | 20.3 s | 97,948 | 15,990 | 2,781 | Nov 7 | 5,284 |
+| 6 | "Did you know? Veterans living in TX can access up to 200k from state benefits..." (realtor lead ad, claim unverified) | "Did you know" benefit | 54.6 s | 75,733 | 6,352 | 3,493 | Nov 12 | 1,320 |
+| 7 | "But they're always too busy to go see you!" | Insider holiday humor | 9.8 s | 43,686 | 10,951 | 901 | Nov 26 | 3,586 |
+| 8 | "Recent changes to the VA's mental health rating system could benefit veterans significantly." | VA explainer | 107 s | 41,837 | 1,551 | 385 | Nov 19 | 11,400 |
+| 9 | "Military members and veterans, you could be missing out on some seriously good FREE perks!" | "Did you know" perks list | 56 s | 29,301 | 1,464 | 1,077 | Nov 9 | 4,916 |
+| 10 | "Nearly two million veterans in the UK... Search for We're Still Here by Stu Mendelson." | Veteran-written holiday song, fundraiser | 83.6 s | 25,550 | 2,953 | 364 | Nov 27 | 12,600 |
+| 11 | "Talking to my diagnoses veterans here. Would love your opinions" | Question to veterans | 17 s | 23,282 | 3,475 | 146 | Nov 24 | 1,362 |
+| 12 | "AD | When you leave the Corps it can go quite fast... This winter, send the message. Check on your oppos." | Check-in prompt, paid ad (Help for Heroes UK) | 38.8 s | 4,489 | 511 | 1 | Nov 30 | 65,600 |
+YouTube Shorts (thin, all small channels): "Her Coworkers Saved the Biggest Christmas Gift for Her" (10,510 views, 135 likes, 30 s, Nov 13); "Why Arnold Schwarzenegger Gave Veterans a Real Home for Christmas" (3,860 views, 37 likes, 5 s, Nov 28); "A Soldier Helped His Grandpa Veteran Put Up The Christmas Tree" (1,052 views, 30 s, Nov 29); "Six Deployments, Every Holiday: Happy Thanksgiving" (1,043 views, 54 likes, 42 s, Nov 26); a Veterans Day light-show tribute (1,940 and 1,020 views). Left out as off-topic or noise: Christmas lights festival ads, a Nov grief post, a stock-market post, a viral MLM joke (4.7 million views), pension news from South Africa and Malaysia.
+Links for rows 1 to 12 are in the Apify run dataset gYDjGkUIbkMyNu4Td (TikTok) and yTLcBwvLHrMJ2iyAg (YouTube); the Nov brain kept no per-post links either. Row 3 and row 8 are VA benefit posts, off lane.
+
+**Repeatable formats (6):**
+1. **Text-on-screen feeling line** (row 5): one named feeling, 20 s, high shares. Best fit for "Holidays can be heavy."
+2. **"Did you know" free benefit or program list** (rows 4, 6, 9): best for shares; claims in these are unverified, so BKVF uses only its own confirmed programs.
+3. **Question to veterans** (row 11, plus Nov rows): drives replies; needs the moderation rule.
+4. **Check-in prompt** (row 12): "send the message"; low shares, high likes per view, UK.
+5. **Insider holiday truth** (row 7): high likes per view (25 percent), but humor; mood reference only.
+6. **Veteran-led giving campaign** (row 10): a song and a Christmas chart push; not repeatable by BKVF.
+Left out on purpose: archival or bystander distress clips (rows 1, 2), "kindness surprise" clips, personal fundraising asks on TikTok.
+
+### Previous months
+Newest first.
+
+#### Viral formats, November 2026 (monthly refresh)
 **Everything here is PROXY: it shows what spread, not what raised money or helped BKVF.** Pulled Nov 8, 2026. TikTok: 5 keyword searches (veteran mental health, veteran peer support, veteran PTSD, veterans day tribute, veteran nonprofit), most liked, past month, US, 100 videos. YouTube Shorts: 4 keyword searches this month, 60 results (45 distinct). Instagram: not attempted. The "hook" is the caption's first line, verbatim; spoken hooks were not transcribed. Copy structure, never words. Some clips look staged or dramatized, so do not copy any staged scene. Creator handles not recorded.
 
 **Top posts used (views, likes, shares, length, posted, account followers):**
