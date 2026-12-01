@@ -131,7 +131,7 @@ Searches: "private duty home care" and "home care agency for seniors" in Atlanta
 ## 8. What works in the niche (PROXY, last 30 days, Oct 9 to Nov 8, 2026)
 Reach tools only. This shows what spread, not what sold. No Instagram scrape was run or attempted (Instagram marked unreachable for this pull). Copy the structure, never the words. Spoken hooks were not captured (no transcripts); "hook" below is the verbatim caption or title.
 
-### Viral formats, December 2026 (monthly refresh)
+## Viral formats, December 2026 (monthly refresh)
 **Pulled Dec 1, 2026 (Sprout not included this month; needs Zac's logged-in session, so no own-post numbers exist here and nothing is estimated).** TikTok via clockworks/tiktok-scraper, 5 hashtags (#caregiver, #eldercare, #agingparents, #dementiacaregiver, #sandwichgeneration), 20 each = 100 rows. The date filter ("30 days") did not hold: only 43 English rows are dated Nov 1 to Dec 1, 2026, and I kept only those. YouTube Shorts via streamers/youtube-scraper: the first run (month filter, 3 searches) returned NO_VIDEOS for all three; the second (2 searches, no date filter) returned 24 Shorts, of which about 15 are dated Oct 10 or later. Samples are small. Play counts do not include sales and say nothing about home care leads. Everything below is PROXY unless marked.
 
 | Format | Example (verbatim hook, platform) | Length | Plays, shares, saves | Account size | Date |
