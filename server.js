@@ -4877,8 +4877,41 @@ Rules:
 - NATIONAL HOLIDAYS (listed in the request) are triggers. A holiday that falls on a slot, or the day after one, takes that slot as a holiday post in the client's own voice. If it falls on a day with no slot, use the closest slot before it. Only the holidays listed; never add local, niche or awareness days. Sensitive clients (health care, nonprofits, schools, veterans) get respectful posts with no sales. On Thanksgiving, Christmas and similar days use no offer and no CTA beyond the client's standard sign-off unless the client says otherwise. If the brain has holiday rules for this client, follow them.
 - PROMOS (listed in the request) are triggers. Post about a promo only if it is marked CLIENT CONFIRMED, using the exact name, dates and terms given, with its real deadline. Start teasing 7 days before it begins. A promo marked NOT CONFIRMED must not be posted: put it in "notes" as waiting on the client. Never invent a discount, price or deadline.
 - Copy rules: no em dashes or en dashes, American spelling, no hedges, no AI words (delve, elevate, unlock, seamless, robust, leverage, transform, game-changer, "it's not just X, it's Y"), numbers beat adjectives, front-load the point, sound unmistakably like this brand.
+- THE STRATEGY, ABOVE EVERY TOPIC RULE: every post is a recreation of something that is already winning, rebuilt in this client's own brand voice with this client's own facts and footage. Winning means a real ad or post named in WINNING ADS AND CREATIVES, in WHAT IS WORKING NOW, or in the brain's formats that are working. Pick the reference first, then build the post on its hook pattern, format and structure. In "modeled_on" name the exact reference (who ran it, its lead line or format, and its evidence label or numbers as given). Never copy a competitor's wording, name, offer or claim, and never use a Reddit or review quote in public copy. Prefer references with real numbers (views, engagement, impressions, long-running ads). If nothing in the inputs fits a slot, write "none" in "modeled_on" and add "No winning reference found, research needed" to "verify". Fixed slots (holiday, key date, promo, a series in CONFIRMED FACTS, client-sent content) keep their topic and borrow only the format of a reference.
+- NO REPEATS: POSTS ALREADY WRITTEN lists this client's recent and upcoming posts. Never write the same topic, hook, question or graphic text again, and never model two posts in a row on the same reference. A series keeps its name but each episode has a new subject.
+- THE MIX: a week is never all one type. Unless the team's plan fixes the types, every week has at least one Reel and at least one Graphic or Carousel, and with 3 or more slots no more than 2 Reels. A series in CONFIRMED FACTS counts toward the Reels, so the remaining slots are Graphics or Carousels.
 Return ONLY JSON in this shape, one row per slot, in date order:
-{"theme":"","rows":[{"date":"YYYY-MM-DD","type":"Reel|Graphic|Carousel|Talking head|Testimonial","platforms":"","time":"","level":1,"clips":0,"idea":"","hook":"","shots":[""],"onscreen":"","design":"","caption":{"hook":"","body":"","cta":""},"basis":"","gates":[""],"verify":[""],"editing":"","trigger":"holiday name or promo name, or empty","keywords":[""],"hashtags":["#tag"],"uses":"footage used","changed":false,"change_reason":""}],"notes":""}`;
+{"theme":"","rows":[{"date":"YYYY-MM-DD","type":"Reel|Graphic|Carousel|Talking head|Testimonial","platforms":"","time":"","level":1,"clips":0,"idea":"","hook":"","shots":[""],"onscreen":"","design":"","caption":{"hook":"","body":"","cta":""},"basis":"","gates":[""],"verify":[""],"editing":"","trigger":"holiday name or promo name, or empty","keywords":[""],"hashtags":["#tag"],"uses":"footage used","modeled_on":"the winning ad or post this recreates, or none","changed":false,"change_reason":""}],"notes":""}`;
+// The scraped research bank: competitor ads, hook bank and graphic formats come first, then the rest.
+function researchForPack(slug) {
+  const md = readResearch(slug); if (!md) return '';
+  const parts = md.split(/^(?=## )/m), head = parts[0].slice(0, 900), want = parts.filter(x => /^## .*(hook bank|graphic|format|ad library|competitor ads|viral|winning)/i.test(x)), rest = parts.slice(1).filter(x => !want.includes(x));
+  return (head + '\n' + want.join('\n') + '\n' + rest.join('\n')).slice(0, 9000);
+}
+// What this client already has written: the 5 weeks before the one being written and the 2 after it.
+function recentPostsText(slug, monday) {
+  const from = addDaysStr(monday, -35), to = addDaysStr(monday, 14);
+  return Object.values(loadPacks()[slug] || {}).filter(p => p.week !== monday && p.week >= from && p.week <= to).sort((a, b) => (a.week < b.week ? -1 : 1))
+    .flatMap(p => (p.rows || []).map(r => `${r.date} ${r.type}: ${String(r.hook || r.idea || '').slice(0, 110)} | text: ${String(r.onscreen || '').replace(/\s+/g, ' ').slice(0, 110)}${r.modeled_on ? ' | modeled on: ' + String(r.modeled_on).slice(0, 80) : ''}`)).join('\n').slice(0, 6000);
+}
+function postWords(t) { return new Set(String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3)); }
+function postSim(a, b) { const A = postWords(a), B = postWords(b); if (A.size < 3 || B.size < 3) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size); }
+// Checks a week before anyone sees it: skipped slots, repeats of recent posts, a week that is all one type, posts with no winning reference.
+// fix: true means it is worth asking the AI to write the week again.
+function packIssues(slug, monday, rows, typesFixed) {
+  const out = [], from = addDaysStr(monday, -35);
+  const older = Object.values(loadPacks()[slug] || {}).filter(p => p.week < monday && p.week >= from).flatMap(p => p.rows || []);
+  for (const r of rows) {
+    if (r.missing || !(r.hook || r.idea)) { out.push({ fix: true, text: `${r.date}: this slot is empty.` }); continue; }
+    if (!r.trigger) { const d = older.concat(rows.filter(x => x.date < r.date)).find(o => !o.trigger && Math.max(postSim(o.hook, r.hook), postSim(o.onscreen, r.onscreen)) >= 0.7); if (d) out.push({ fix: true, text: `${r.date} ${r.type} repeats the ${d.date} ${d.type} ("${String(d.hook || d.onscreen).slice(0, 70)}"). It needs a new topic.` }); }
+    if (!r.modeled_on || /^none\b/i.test(r.modeled_on)) out.push({ fix: false, text: `${r.date} ${r.type} is not modeled on a winning ad or post. Research needed.` });
+  }
+  const live = rows.filter(r => !r.missing), isVid = r => /reel|talking|testimonial/i.test(r.type);
+  if (live.length >= 2 && live.every(isVid)) out.push({ fix: !typesFixed, text: 'Every post this week is a video. A week needs a mix: at least one Graphic or Carousel.' });
+  else if (live.length >= 2 && !live.some(isVid)) out.push({ fix: !typesFixed, text: 'No video this week. A week needs a mix: at least one Reel.' });
+  else if (!typesFixed && live.length >= 3 && live.filter(isVid).length > 2) out.push({ fix: true, text: 'More than 2 videos this week. Make the other slots Graphics or Carousels.' });
+  return out;
+}
 async function makePack(slug, monday, who, uid, opts) {
   opts = opts || {};
   const c = loadClients().find(x => x.slug === slug); if (!c) throw new Error('Unknown client.');
@@ -4899,30 +4932,46 @@ async function makePack(slug, monday, who, uid, opts) {
   let wipText = '(none found)'; try { const u2 = uid || Object.keys(gUsers())[0]; const iv = u2 && await getInventory(u2, c); const cut = Date.now() - 45 * 864e5; const w = iv ? iv.folders.filter(f => Date.parse(f.newest || f.created || 0) > cut) : []; if (w.length) wipText = w.map(f => `- ${f.path} (${f.videos} videos, ${f.images} photos, shot or uploaded ${f.newest || f.created})`).join('\n'); } catch {}
   const usedText = Object.values(loadPacks()[slug] || {}).sort((a, b) => a.week < b.week ? 1 : -1).slice(0, 3).flatMap(p => (p.rows || []).filter(r => r.uses).map(r => `${p.week} ${r.date}: ${r.uses}`)).join('\n') || '(nothing recorded yet)';
   const fmt = formatRules(slug);
-  const user = `CLIENT: ${c.name} (code ${c.code || ''})\nWEEK STARTING (Monday): ${monday}\nNATIONAL HOLIDAYS: ${hText}\nPROMOS: ${pText}\nSLOTS TO FILL (one post each)${planRows.length ? ' (FIXED BY THE TEAM\'S PLAN: keep each slot\'s date, type and topic and build it out)' : ''}:\n${dates.map(d => { const p = planBy.get(d); return d + ' ' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d + 'T12:00:00').getDay()] + (p ? ' | ' + p.type + ' | ' + p.topic + (p.flag ? ' | HOLIDAY, KEY DATE OR PROMO' : '') : ''); }).join('\n')}\nSCHEDULE NOTE FROM THE TEAM: ${cad.note || '(none)'}\nKEY DATES THIS WEEK (team plan):\n${keyd || 'none'}\n${gr ? 'LOOK AND TONE: ' + gr.look + '\nTEAM GUARDRAILS: ' + gr.rules + '\n' : ''}\nCONFIRMED FACTS (override the brain):\n${readFacts(slug).slice(0, 4000) || '(none confirmed yet)'}\n\nFOOTAGE IN THE CLIENT'S DRIVE FOLDER RIGHT NOW (use the newest first):\n${invText}\n\nSHOOTS STILL BEING WORKED ON (every one of these must get used; spread their footage over the coming weeks and do not leave any unused):\n${wipText}\nALREADY USED IN RECENT PACKS (do not repeat the same footage for the same idea):\n${usedText}${opts.newFiles ? '\n\nNEW CONTENT JUST RECEIVED (build from this first):\n' + opts.newFiles : ''}\n\nFORMAT AND TEXT-ON-SCREEN RULES FOR THIS CLIENT:\n${fmt}\n\nKEYWORDS AND HASHTAGS FOR THIS CLIENT (evergreen tags, target keywords, and this week's working tags if present):\n${readHashtags(slug).slice(0, 3000) || '(none saved yet: derive 1 or 2 target keywords and local and service tags from the confirmed facts and brain; do not claim any tag is trending)'}\n\nWHAT IS WORKING NOW (client's own top posts):\n${readWorking(slug).slice(0, 5000) || '(none provided)'}\n\nFRAMEWORKS TO APPLY:\n${ctx.frameworks}\n\nCLIENT BRAIN (the source of truth):\n${ctx.brain}`;
-  const out = await aiJson(PACK_RULES, user, 8000);
+  const recentText = recentPostsText(slug, monday);
+  const research = researchForPack(slug);
+  const user = `CLIENT: ${c.name} (code ${c.code || ''})\nWEEK STARTING (Monday): ${monday}\nNATIONAL HOLIDAYS: ${hText}\nPROMOS: ${pText}\nSLOTS TO FILL (one post each)${planRows.length ? ' (FIXED BY THE TEAM\'S PLAN: keep each slot\'s date, type and topic and build it out)' : ''}:\n${dates.map(d => { const p = planBy.get(d); return d + ' ' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d + 'T12:00:00').getDay()] + (p ? ' | ' + p.type + ' | ' + p.topic + (p.flag ? ' | HOLIDAY, KEY DATE OR PROMO' : '') : ''); }).join('\n')}\nSCHEDULE NOTE FROM THE TEAM: ${cad.note || '(none)'}\nKEY DATES THIS WEEK (team plan):\n${keyd || 'none'}\n${gr ? 'LOOK AND TONE: ' + gr.look + '\nTEAM GUARDRAILS: ' + gr.rules + '\n' : ''}\nCONFIRMED FACTS (override the brain):\n${readFacts(slug).slice(0, 4000) || '(none confirmed yet)'}\n\nFOOTAGE IN THE CLIENT'S DRIVE FOLDER RIGHT NOW (use the newest first):\n${invText}\n\nSHOOTS STILL BEING WORKED ON (every one of these must get used; spread their footage over the coming weeks and do not leave any unused):\n${wipText}\nALREADY USED IN RECENT PACKS (do not repeat the same footage for the same idea):\n${usedText}${opts.newFiles ? '\n\nNEW CONTENT JUST RECEIVED (build from this first):\n' + opts.newFiles : ''}\n\nFORMAT AND TEXT-ON-SCREEN RULES FOR THIS CLIENT:\n${fmt}\n\nKEYWORDS AND HASHTAGS FOR THIS CLIENT (evergreen tags, target keywords, and this week's working tags if present):\n${readHashtags(slug).slice(0, 3000) || '(none saved yet: derive 1 or 2 target keywords and local and service tags from the confirmed facts and brain; do not claim any tag is trending)'}\n\nWHAT IS WORKING NOW (client's own top posts):\n${readWorking(slug).slice(0, 5000) || '(none provided)'}\n\nWINNING ADS AND CREATIVES (scraped research: competitor ads, hook bank, graphic formats; recreate these in the client's voice, never copy wording):\n${research || '(no research bank for this client yet: say so in "notes" and mark every post "none" in "modeled_on")'}\n\nPOSTS ALREADY WRITTEN FOR THIS CLIENT (do not repeat any of these):\n${recentText || '(none yet)'}\n\nFRAMEWORKS TO APPLY:\n${ctx.frameworks}\n\nCLIENT BRAIN (the source of truth):\n${ctx.brain}`;
+  let out = await aiJson(PACK_RULES, user, 8000);
   const clean = (x) => String(x == null ? '' : x).replace(/—|–/g, ',').trim();
   const strs = (v) => (Array.isArray(v) ? v : []).map(clean).filter(Boolean).slice(0, 10);
-  const byDate = new Map((Array.isArray(out.rows) ? out.rows : []).map(r => [String(r.date || '').slice(0, 10), r]));
-  const rows = dates.map(d => {
+  const buildRows = (out) => { const byDate = new Map((Array.isArray(out.rows) ? out.rows : []).map(r => [String(r.date || '').slice(0, 10), r])); return dates.map(d => {
     const r = byDate.get(d) || {}, pr = planBy.get(d); const t = pr ? pr.type : (/carousel/i.test(r.type) ? 'Carousel' : /graphic/i.test(r.type) ? 'Graphic' : 'Reel');
     return { date: d, type: t, platforms: clean(r.platforms), time: clean(r.time), level: Number(r.level) || 0, clips: Math.min(10, Math.max(0, Number(r.clips) || 0)), idea: clean(r.idea), hook: clean(r.hook), shots: strs(r.shots), onscreen: clean(r.onscreen),
       design: (t === 'Graphic' || t === 'Carousel') ? clean(r.design) : '', topic: pr ? pr.topic : '', planned: !!pr, caption: { hook: clean(r.caption && r.caption.hook), body: clean(r.caption && r.caption.body), cta: clean(r.caption && r.caption.cta) },
-      basis: clean(r.basis), gates: strs(r.gates), verify: strs(r.verify), editing: clean(r.editing), trigger: clean(r.trigger), uses: clean(r.uses), keywords: strs(r.keywords).slice(0, 3), hashtags: cleanTags(r.hashtags), changed: !!r.changed && !(pr && pr.flag), change_reason: clean(r.change_reason), missing: !byDate.has(d) };
-  });
-  if (opts.prev) { const todayS = ymdLocal(etNow()), pm = new Map((opts.prev.rows || []).map(r => [r.date, r])); rows.forEach((r, i) => { const o = pm.get(r.date); const take = r.changed && r.date >= todayS && !(o && o.trigger); if (!take && o) rows[i] = o; }); }
-  const pack = { week: monday, at: new Date().toISOString(), by: who || 'auto', theme: clean(out.theme), notes: clean(out.notes), rows, basis: { working: !!readWorking(slug), facts: !!readFacts(slug) }, inputs: { holidays: hols.filter(h => h.date <= sunday).map(h => h.name), promoStamp: c.promos_updated || '' }, released: null };
+      basis: clean(r.basis), gates: strs(r.gates), verify: strs(r.verify), editing: clean(r.editing), trigger: clean(r.trigger), uses: clean(r.uses), modeled_on: clean(r.modeled_on), keywords: strs(r.keywords).slice(0, 3), hashtags: cleanTags(r.hashtags), changed: !!r.changed && !(pr && pr.flag), change_reason: clean(r.change_reason), missing: !byDate.has(d) };
+  }); };
+  let rows = buildRows(out), issues = packIssues(slug, monday, rows, planRows.length > 0);
+  if (issues.some(i => i.fix) && !opts.prev) {
+    try { const out2 = await aiJson(PACK_RULES, user + '\n\nYOUR LAST ANSWER HAD THESE PROBLEMS. Write the whole week again and fix every one:\n' + issues.filter(i => i.fix).map(i => '- ' + i.text).join('\n'), 8000); const rows2 = buildRows(out2), issues2 = packIssues(slug, monday, rows2, planRows.length > 0); if (issues2.filter(i => i.fix).length < issues.filter(i => i.fix).length) { out = out2; rows = rows2; issues = issues2; } } catch (e) { console.error('[pack] retry failed', slug, e.message); }
+  }
+  if (opts.prev) { const todayS = ymdLocal(etNow()), pm = new Map((opts.prev.rows || []).map(r => [r.date, r])); rows.forEach((r, i) => { const o = pm.get(r.date); const take = r.changed && r.date >= todayS && !(o && o.trigger); if (!take && o) rows[i] = o; }); issues = packIssues(slug, monday, rows, planRows.length > 0); }
+  const pack = { issues: issues.map(i => i.text), week: monday, at: new Date().toISOString(), by: who || 'auto', theme: clean(out.theme), notes: clean(out.notes), rows, basis: { working: !!readWorking(slug), facts: !!readFacts(slug), research: !!research }, inputs: { holidays: hols.filter(h => h.date <= sunday).map(h => h.name), promoStamp: c.promos_updated || '' }, released: null };
   const all = loadPacks(); all[slug] = Object.assign({}, all[slug] || {}); const prev = all[slug][monday]; if (prev && prev.released) pack.released = prev.released; if (opts.prev) { pack.theme = opts.prev.theme || pack.theme; pack.notes = opts.prev.notes || pack.notes; } all[slug][monday] = pack;
   fs.writeFileSync(PACKS_FILE, JSON.stringify(all, null, 2)); return pack;
 }
 app.get('/api/hq/packs/:slug', (req, res) => {
   const c = loadClients().find(x => x.slug === req.params.slug) || {}, p = loadPacks()[String(req.params.slug)] || {};
-  res.json({ packs: Object.values(p).sort((a, b) => a.week < b.week ? 1 : -1).slice(0, 8).map(k => ({ ...k, stale: !k.released && !!(c.promos_updated && c.promos_updated !== ((k.inputs || {}).promoStamp || '')) && promosFor(c, k.week, addDaysStr(k.week, 13)).length > 0 })), promos: c.promos || [] });
+  const keepFrom = addDaysStr(mondayOf(etNow()), -14), sorted = Object.values(p).sort((a, b) => a.week < b.week ? 1 : -1), shown = sorted.filter(k => k.week >= keepFrom);
+  res.json({ packs: (shown.length >= 8 ? shown : sorted.slice(0, 8)).map(k => ({ ...k, stale: !k.released && !!(c.promos_updated && c.promos_updated !== ((k.inputs || {}).promoStamp || '')) && promosFor(c, k.week, addDaysStr(k.week, 13)).length > 0 })), promos: c.promos || [] });
 });
 app.post('/api/hq/packs/:slug', (req, res) => {
   const me = authedUser(req); if (!me || me.legacy) return res.status(400).json({ error: 'Sign in with your own login.' });
   const w = String((req.body && req.body.week) || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(w) || new Date(w + 'T12:00:00').getDay() !== 1) return res.status(400).json({ error: 'Pick a week that starts on a Monday.' });
   const slug = String(req.params.slug); res.json({ job: startJob(() => makePack(slug, w, me.name, me.id)) });
+});
+app.get('/api/hq/packs-health', (req, res) => {
+  if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
+  const cur = mondayOf(etNow()), weeks = [cur, addDaysStr(cur, 7)], all = loadPacks(), PL = loadPlans(), out = [];
+  for (const c of loadClients().filter(x => ['active', 'seasonal', 'onboarding', 'ads_off'].includes(x.status))) {
+    const hasDays = !!(((c.cadence || {}).days || []).length || (PL.clients[c.slug] || []).length);
+    if (!hasDays) { out.push({ slug: c.slug, name: c.name, week: '', problems: ['No posting days set, so no pack is ever written.'] }); continue; }
+    for (const w of weeks) { const pk = (all[c.slug] || {})[w]; const problems = !pk ? ['No pack written.'] : packIssues(c.slug, w, pk.rows || [], false).map(i => i.text).concat(pk.released ? [] : (w === cur ? ['Written but not released to the team.'] : [])); if (problems.length) out.push({ slug: c.slug, name: c.name, week: w, problems }); }
+  }
+  res.json({ checked: new Date().toISOString(), weeks, problems: out });
 });
 function releasePack(slug, week, whoName) {
   const all = loadPacks(), pack = (all[slug] || {})[week]; if (!pack) throw new Error('No pack for that week.'); if (pack.released) throw new Error('This pack was already released.');
@@ -4978,7 +5027,7 @@ async function autoPacks() {
   if (!AUTO_ON()) return;
   const et = etNow(), dow = et.getDay(), hr = et.getHours(), M = upcomingMonday(), T = addDaysStr(M, 7);
   if (dow === 1 && hr >= 6) { try { weeklyReviewTasks(); } catch (e) { console.error('[review] failed', e.message); } }
-  const eligible = loadClients().filter(x => ['active', 'seasonal', 'onboarding'].includes(x.status) && ((x.cadence || {}).days && x.cadence.days.length || (loadPlans().clients[x.slug] || []).length));
+  const eligible = loadClients().filter(x => ['active', 'seasonal', 'onboarding', 'ads_off'].includes(x.status) && ((x.cadence || {}).days && x.cadence.days.length || (loadPlans().clients[x.slug] || []).length));
   for (const c of eligible) {
     try {
       let have = (loadPacks()[c.slug] || {})[T];
