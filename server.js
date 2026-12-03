@@ -2325,7 +2325,7 @@ function loginLimited(key, max) {
 // the go. host, while the team cookie was set on app. A cookie is not sent across hosts, so the
 // callback would bounce to /login and drop the one time code. The code is worthless without the
 // client secret, and Google will only redirect to a URI registered on the OAuth client.
-const PUBLIC_PATHS = ['/go', '/r', '/report', '/unsubscribe', '/healthz', '/robots.txt', '/api/track', '/api/calendly-webhook', '/api/sendgrid-events', '/api/gmail/callback', '/login', '/api/login', '/api/logout', '/api/subscribe', '/api/survey', '/api/giveaway', '/api/qualify', '/guide', '/onboarding', '/api/onboarding', '/qm', '/book', '/api/book', '/f', '/capture.js']
+const PUBLIC_PATHS = ['/go', '/r', '/report', '/unsubscribe', '/healthz', '/robots.txt', '/api/track', '/api/calendly-webhook', '/api/sendgrid-events', '/api/gmail/callback', '/login', '/api/login', '/api/logout', '/api/subscribe', '/api/survey', '/api/giveaway', '/api/qualify', '/guide', '/onboarding', '/api/onboarding', '/qm', '/book', '/api/book', '/f', '/capture.js', '/gads']
 // '/api/audit' was public so the landing page could run a scan in front of a visitor. Nothing
 // public triggers an audit any more: leads come in through /api/qualify and the team runs the
 // audit themselves, so the endpoint now sits behind the team login like everything else.;
@@ -2768,6 +2768,7 @@ app.post('/f/:key', (req, res) => {
   if (!name && !phone && !email) { console.log('[client-lead] skipped', client.slug, '- no name, phone or email. Fields sent:', Object.keys(b).slice(0, 25).join(', ')); return res.json({ ok: true, skipped: true }); }
   const utm = k => clip(b[k], 200);
   const gclid = clip(b.gclid || b.gbraid || b.wbraid, 300), fbclid = clip(b.fbclid, 300);
+  const click_type = b.gclid ? 'gclid' : b.gbraid ? 'gbraid' : b.wbraid ? 'wbraid' : '';
   const src = utm('utm_source').toLowerCase();
   const source = gclid ? 'google_ads' : (fbclid || /^(fb|facebook|meta|ig|instagram)$/.test(src)) ? 'meta_ads' : src ? src : (/google\./i.test(clip(b.referrer, 200)) ? 'google_organic' : 'direct');
   const known = new Set(['name','first_name','last_name','phone','phone_number','phone-number','email','address','zip','message','notes','service','project_type','package','page_url','page','form_name','gclid','gbraid','wbraid','fbclid','utm_source','utm_medium','utm_campaign','utm_content','utm_term','consent','consent_service','consent_marketing','referrer','source','zone','time','date','click_ids','subject','_subject','form-name','bot-field']);
@@ -2779,7 +2780,7 @@ app.post('/f/:key', (req, res) => {
     client: client.slug, at: new Date().toISOString(), name, phone, email,
     address: clip(b.address, 240), zip: clip(b.zip, 12), service: clip(b.service || b.project_type || b.package, 120),
     message: clip(b.message || b.notes, 1000), form: clip(b.form_name || b.subject, 120), page: clip(b.page_url || b.page, 300),
-    source, gclid, fbclid, utm_source: utm('utm_source'), utm_medium: utm('utm_medium'), utm_campaign: utm('utm_campaign'), utm_content: utm('utm_content'), utm_term: utm('utm_term'),
+    source, gclid, click_type, fbclid, utm_source: utm('utm_source'), utm_medium: utm('utm_medium'), utm_campaign: utm('utm_campaign'), utm_content: utm('utm_content'), utm_term: utm('utm_term'),
     consent: clip(b.consent || b.consent_service, 10), extra, stage: 'new', value: '', repeat: !!dupe,
   };
   all.push(lead);
@@ -2824,6 +2825,52 @@ app.post('/api/client-leads/:id/outcome', (req, res) => {
   if (['new', 'contacted', 'quoted', 'booked', 'lost'].includes(b.stage)) l.stage = b.stage;
   if (b.value != null) l.value = String(b.value).replace(/[^0-9.]/g, '').slice(0, 12);
   l.updated_at = new Date().toISOString(); saveClientLeads(all); res.json({ ok: true });
+});
+
+// ---------- Google Ads offline conversion feed ----------
+// GET /gads/<client>.csv returns the client's ad-click leads in Google Ads' "conversions from clicks"
+// upload format, so Google counts every real lead the CRM got from an ad (its own tag misses some).
+// Google Ads pulls it on a schedule over HTTPS with basic auth (GADS_FEED_USER / GADS_FEED_PASS);
+// a signed-in team member can also download it. Rows: last 90 days, Google click IDs only (gbraid and
+// wbraid are skipped), no repeats, no job applications. Re-pulling the same rows is safe: Google skips
+// a click ID + conversion name + time it already has.
+const GADS_JOB_RX = /our-caregivers|career|employment|job|apply|application|hiring/i;
+function gadsTime(iso) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+}
+function gadsFeedRows(leads, slug, opts = {}) {
+  const name = opts.name || 'CRM lead', booked = opts.booked || '', since = Date.now() - 89 * 864e5, rows = [];
+  for (const l of leads) {
+    if (l.client !== slug || !l.gclid || l.repeat) continue;
+    if (l.click_type ? l.click_type !== 'gclid' : /^0AAAAA/.test(l.gclid)) continue;   // gbraid/wbraid cannot go in this column
+    if (GADS_JOB_RX.test(l.page || '') || GADS_JOB_RX.test(l.form || '')) continue;
+    if (!(Date.parse(l.at) >= since)) continue;
+    rows.push([l.gclid, name, gadsTime(l.at), '', '']);
+    if (booked && l.stage === 'booked') rows.push([l.gclid, booked, gadsTime(l.updated_at || l.at), l.value || '', l.value ? 'USD' : '']);
+  }
+  return rows;
+}
+function gadsCsv(rows) {
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  return ['Parameters:TimeZone=America/New_York', 'Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency']
+    .concat(rows.map(r => r.map(q).join(','))).join('\n') + '\n';
+}
+function gadsFeedAuthOk(req) {
+  const user = process.env.GADS_FEED_USER || '', pass = process.env.GADS_FEED_PASS || '';
+  if (!user || pass.length < 16) return false;
+  const m = /^Basic (.+)$/.exec(req.headers.authorization || ''); if (!m) return false;
+  const got = Buffer.from(Buffer.from(m[1], 'base64').toString('utf8')), want = Buffer.from(user + ':' + pass);
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+app.get('/gads/:file', (req, res) => {
+  if (!authedUser(req) && !gadsFeedAuthOk(req)) { res.set('WWW-Authenticate', 'Basic realm="gads"'); return res.status(401).send('auth required'); }
+  const m = /^([a-z0-9-]+)\.csv$/.exec(String(req.params.file));
+  if (!m || !Object.values(CLIENT_KEYS).some(k => k.slug === m[1])) return res.status(404).send('Unknown client.');
+  const clipName = v => String(v || '').replace(/[^\w \-()]/g, '').trim().slice(0, 100);
+  const rows = gadsFeedRows(loadClientLeads(), m[1], { name: clipName(req.query.name), booked: clipName(req.query.booked) });
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' }).send(gadsCsv(rows));
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
