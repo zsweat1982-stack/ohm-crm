@@ -2637,7 +2637,7 @@ app.post('/api/hq/blogs/:slug/write', async (req, res) => {
 app.post('/api/hq/blogs/write-all', (req, res) => {
   if (!requireAdmin(req, res)) return;
   if (blogJob && blogJob.running) return res.json({ ok: true, already: true });
-  const slugs = loadClients().filter(c => ['active', 'seasonal'].includes(c.status) && !['nabs'].includes(c.slug)).map(c => c.slug);
+  const slugs = loadClients().filter(c => ['active', 'seasonal'].includes(c.status) ).map(c => c.slug);
   blogJob = { running: true, total: slugs.length, done: 0, failed: [] };
   (async () => { for (const sl of slugs) { try { await writeBlog(sl, ''); } catch (e) { blogJob.failed.push(sl + ': ' + String(e.message || e).slice(0, 120)); } blogJob.done++; } blogJob.running = false; })();
   res.json({ ok: true, total: slugs.length });
@@ -2687,10 +2687,8 @@ const CLIENT_KEYS = {
   '3a41df33b14ce740a8c09819': { slug: 'vnphc', name: 'Visiting Nurse Private Home Care' },
   'ed5524304f917640f2edf85f': { slug: 'sun-and-shield', name: 'Sun and Shield' },
   '0f731c16d0db2de5d971910b': { slug: 'ifab', name: 'iFab' },
-  '662ea6711b89fc3c597d0fc6': { slug: 'matchett', name: 'Matchett Homes' },
   'd06993d92974f4de052eae18': { slug: 'abls', name: "America's Best Lighting" },
   '07b4fd1491f226dc9df8f421': { slug: 'ohm', name: 'Open Heart Media' },
-  '9c2e5a7b1d4f8036ab12c7e5': { slug: 'nabs', name: 'NABS' },
 };
 function loadClientLeads() { try { return JSON.parse(fs.readFileSync(CLIENT_LEADS_FILE, 'utf8')); } catch { return []; } }
 function saveClientLeads(a) { const tmp = CLIENT_LEADS_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(a)); fs.renameSync(tmp, CLIENT_LEADS_FILE); }
@@ -2765,7 +2763,7 @@ app.get('/api/client-leads', (req, res) => {
   for (const k of Object.values(CLIENT_KEYS)) by[k.slug] = { slug: k.slug, name: k.name, count: 0, last: '' };
   for (const l of all) { const c = by[l.client]; if (!c) continue; c.count++; if (l.at > c.last) c.last = l.at; }
   const want = String(req.query.client || '');
-  const leads = all.filter(l => !want || l.client === want).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 300);
+  const leads = all.filter(l => by[l.client] && (!want || l.client === want)).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 300);
   res.json({ clients: Object.values(by), leads });
 });
 app.post('/api/client-leads/:id/outcome', (req, res) => {
@@ -5910,7 +5908,6 @@ async function provisionBasecamp(row) {
 const CLIENTS_FILE = path.join(DATA_DIR, 'clients.json');
 const CLIENT_SEED = [
   { slug: 'sun-and-shield', promos: [{ id: 'p_thanks', name: 'THANKS: $100 off ceramic coating with a tint package', start: '2026-11-09', end: '2026-11-24', details: 'Code THANKS. Approved by Neal. Terms line on every post: valid with a full-vehicle window tint package, one offer per vehicle, cannot be combined, no cash value, mention the code, ends 11:59 PM on the last date. No promo posts on Veterans Day or Thanksgiving.', confirmed: true }, { id: 'p_bf', name: 'BLACK FRIDAY: $150 off PPF or ceramic with tint', start: '2026-11-27', end: '2026-11-30', details: 'Code FRIDAY. Approved by Neal. Same terms line. Black Friday LAST DAY post on Mon 11/30, ends 11:59 PM.', confirmed: true }], cadence: { days: ['Mon','Wed','Fri'], note: 'Bi-weekly Monday shoots with Neal. The 12-video plan is the shoot list. Nothing needs inventing between shoots.' }, code: 'SS', drive: '1XMWaL-O8WStjYgOhuzUWnDMiRIu1cGX7', logo: '/logos/sun-and-shield.png', color: '#1f2c78', name: 'Sun and Shield', status: 'active', services: [], match: ['sun and shield', 'sun & shield'] },
-  { slug: 'matchett-homes', cadence: { days: ['Mon','Wed','Fri'], note: 'Filming is rare; most posts use existing footage.' }, code: 'MTCH', drive: '1QaDvSYRYmwDJyVWme2a104Wz645NJEX1', logo: '/logos/matchett-homes.png', color: '#90b040', name: 'Matchett Homes', status: 'active', services: [], match: ['matchett'] },
   { slug: 'ifab', cadence: { days: ['Mon','Wed','Fri'], note: 'Nothing new is filmed. Reels are archive re-cuts with a stills fallback. November plan: 6 reels, 5 carousels, 2 graphics.' }, code: 'IFAB', drive: '1tN7KiLRzkrJTrVfEaWrwzGC0UEt6DR98', logo: '/logos/ifab.png', color: '#921c1f', name: 'iFab', domains: ['ifabatl.com'], status: 'active', services: [], match: ['ifab'] },
   { slug: 'vnphc', cadence: { days: ['Mon','Wed','Fri'], note: 'Filming is rare. Use existing footage and staff or caregiver voices. No client stories.' }, code: 'VNPHC', drive: '1kmrBVMF-ZETl_-LEUwI0M8X9R7RrOYLh', logo: '/logos/vnphc.png', color: '#bad230', name: 'Visiting Nurse', status: 'active', services: [], match: ['vnphc', 'visiting nurse'] },
   { slug: 'adnormous', cadence: { days: ['Mon','Wed','Thu','Fri'], note: 'Consistent filming: installs and warehouse.' }, code: 'ADN', drive: '15AaQ-I5nrWGZ_mH3Bw8jtkZ_2sycu3Oa', logo: '/logos/adnormous.png', color: '#a71619', name: 'Adnormous', status: 'active', services: [], match: ['adnormous'] },
@@ -5920,7 +5917,6 @@ const CLIENT_SEED = [
   { slug: 'urc', cadence: { days: ['Mon','Wed','Thu','Fri'], note: 'Suggested weekly balance: 1 reel, 2 carousels, 1 graphic, one carousel to LinkedIn. Consistent filming: crew and sales reps.' }, code: 'URC', drive: '1vTvEJedXaL3P06iL6JODAJbciz9gdYUw', logo: '/logos/urc.png', color: '#1d2749', name: 'Universal Roofing & Construction', status: 'active', services: [], match: ['urc', 'universal roofing'] },
   { slug: 'open-heart-media', code: 'OHM', logo: '/logos/open-heart-media.png', color: '#1a2b4c', name: 'Open Heart Media', status: 'internal', services: [], match: ['open heart media'] },
   { slug: 'abls', cadence: { days: [], note: 'SET THE SCHEDULE: this client is ads-led. Organic is founder-first and owner-filmed.' }, code: 'ABLS', logo: '/logos/abls.png', color: '#eab831', name: "America's Best Lighting", status: 'seasonal', note: 'Seasonal. Likely ends at the end of November.', services: [], match: ['best lighting', 'abls'] },
-  { slug: 'nabs', logo: '/logos/nabs.png', color: '#8c8f96', name: 'North Atlanta Birth Services', status: 'ending', note: 'Ending Nov 25.', services: [], match: ['nabs', 'north atlanta birth'] },
   { slug: 'sm-crocker', logo: '/logos/sm-crocker.png', color: '#a52c23', name: 'S.M Crocker', status: 'active', kind: 'website', services: [], match: ['crocker'] },
   { slug: 'jl-adams', logo: '/logos/jl-adams.png', color: '#641012', name: 'JL Adams Inc.', status: 'active', kind: 'website', services: [], match: ['jl adams'] },
   { slug: 'ts-wiring', logo: '/logos/ts-wiring.png', color: '#063661', name: 'TS Wiring', status: 'active', kind: 'website', services: [], match: ['ts wiring'] },
@@ -5928,8 +5924,11 @@ const CLIENT_SEED = [
   { slug: 'ontraxx', logo: '/logos/ontraxx.png', color: '#97292c', name: 'OnTraxx', status: 'returning', kind: 'returning', note: 'Coming back.', services: [], match: ['ontraxx'] },
   { slug: 'zach-haines', name: 'Zach Haines', status: 'proposal', kind: 'proposal', note: 'Proposal pending approval.', services: [], match: ['zach haines'] },
 ].map(c => ({ website_owner: '', ads_owner: '', account_owner: '', kind: 'retainer', domains: [], ...c }));
+const REMOVED_CLIENTS = ['matchett-homes', 'nabs'];
 function loadClients() {
   let c = readJson(CLIENTS_FILE, null);
+  // Removed clients stay out even if an older saved clients.json on the disk still lists them.
+  if (c) c = c.filter(x => !REMOVED_CLIENTS.includes(x.slug));
   if (!c) { c = CLIENT_SEED; try { fs.writeFileSync(CLIENTS_FILE, JSON.stringify(c, null, 2)); } catch {} }
   // keep match names fresh: add any new names from the built-in list to a saved client
   for (const sd of CLIENT_SEED) { if (!c.find(y => y.slug === sd.slug)) c.push({ ...sd }); }
@@ -5937,7 +5936,7 @@ function loadClients() {
   // clients that only exist because they submitted the onboarding form
   const known = new Set(c.map(x => x.slug));
   for (const r of loadOnboarding()) {
-    if (r.client && r.client !== 'unassigned' && !known.has(r.client)) {
+    if (r.client && r.client !== 'unassigned' && !known.has(r.client) && !REMOVED_CLIENTS.includes(r.client)) {
       known.add(r.client);
       c.push({ slug: r.client, name: r.business || r.client, status: 'onboarding', services: [], kind: 'retainer', match: [String(r.business || r.client).toLowerCase()], website_owner: '', ads_owner: '', account_owner: '' });
     }
