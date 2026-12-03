@@ -2733,6 +2733,27 @@ app.post('/f/:key', (req, res) => {
       b = Object.assign({}, b, { first_name: b.first_name || pick(/first/i), last_name: b.last_name || pick(/last/i), phone: b.phone || pick(/phone/i), email: b.email || pick(/e-?mail/i), address: b.address || pick(/address/i) });
     }
   } catch (_) {}
+  // Formstack webhooks (and other form tools) send field labels ("Name", "Zip Code") or bare field ids ("82381613"),
+  // not our lowercase names. Read both, so a webhook is never answered ok and then dropped.
+  try {
+    const FS_IDS = { '82381613': 'name', '82381617': 'email', '82381631': 'phone', '195931518': 'zip', '195931264': 'service', '82381632': 'message' };   // iFab contact form 3586545
+    const flat = v => v == null ? '' : Array.isArray(v) ? v.map(flat).filter(Boolean).join(', ')
+      : typeof v === 'object' ? (('first' in v || 'last' in v) ? [v.first, v.last].filter(Boolean).join(' ') : 'value' in v ? flat(v.value) : Object.values(v).map(flat).filter(Boolean).join(', ')) : String(v);
+    const add = {}, used = [];
+    for (const k of Object.keys(b)) {
+      const kl = k.toLowerCase().trim(), v = flat(b[k]).trim();
+      const to = FS_IDS[k] || (/^e-?mail/.test(kl) ? 'email' : /^(phone|mobile|tel)/.test(kl) ? 'phone' : /^(full |your )?name$/.test(kl) ? 'name' : /^first/.test(kl) ? 'first_name' : /^last/.test(kl) ? 'last_name'
+        : /^(zip|postal)/.test(kl) ? 'zip' : /^(message|comments?|notes|project details)/.test(kl) ? 'message' : /^services?( |$)/.test(kl) ? 'service' : '');
+      if (!to || k === to) continue;
+      used.push(k); if (v && !b[to] && !add[to]) add[to] = v;
+    }
+    if (used.length || b.FormID) {
+      b = Object.assign({}, b, add); for (const k of used) delete b[k];
+      if (b.FormID && !b.form_name) b.form_name = 'formstack-' + flat(b.FormID);
+      const fbc = flat(b.fbc).split('.'); if (!b.fbclid && fbc.length >= 4 && fbc[0] === 'fb') b.fbclid = fbc.slice(3).join('.');
+      for (const k of ['HandshakeKey', 'FormID', 'UniqueID']) delete b[k];
+    }
+  } catch (_) {}
   if (String(b['bot-field'] || b.company_hp || '').trim()) return res.json({ ok: true });   // honeypot
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
   const now = Date.now(), hits = (clHits.get(ip) || []).filter(t => now - t < 10 * 60e3);
@@ -2744,7 +2765,7 @@ app.post('/f/:key', (req, res) => {
   const first = clip(b.first_name, 80), last = clip(b.last_name, 80);
   const name = clip(b.name, 160) || (first + ' ' + last).trim();
   const phone = clip(b.phone || b.phone_number || b['phone-number'], 40), email = clip(b.email, 254).toLowerCase();
-  if (!name && !phone && !email) return res.json({ ok: true, skipped: true });
+  if (!name && !phone && !email) { console.log('[client-lead] skipped', client.slug, '- no name, phone or email. Fields sent:', Object.keys(b).slice(0, 25).join(', ')); return res.json({ ok: true, skipped: true }); }
   const utm = k => clip(b[k], 200);
   const gclid = clip(b.gclid || b.gbraid || b.wbraid, 300), fbclid = clip(b.fbclid, 300);
   const src = utm('utm_source').toLowerCase();
