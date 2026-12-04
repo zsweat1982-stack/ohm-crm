@@ -2836,9 +2836,10 @@ app.post('/api/client-leads/:id/outcome', (req, res) => {
 // a click ID + conversion name + time it already has.
 const GADS_JOB_RX = /our-caregivers|career|employment|job|apply|application|hiring/i;
 function gadsTime(iso) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'longOffset' })
     .formatToParts(new Date(iso)).map(x => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+  const off = (/[+-]\d{2}:\d{2}/.exec(p.timeZoneName || '') || ['+00:00'])[0];   // e.g. GMT-05:00 -> -05:00
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}${off}`;
 }
 function gadsFeedRows(leads, slug, opts = {}) {
   const name = opts.name || 'CRM lead', booked = opts.booked || '', since = Date.now() - 89 * 864e5, rows = [];
@@ -2847,14 +2848,15 @@ function gadsFeedRows(leads, slug, opts = {}) {
     if (l.click_type ? l.click_type !== 'gclid' : /^0AAAAA/.test(l.gclid)) continue;   // gbraid/wbraid cannot go in this column
     if (GADS_JOB_RX.test(l.page || '') || GADS_JOB_RX.test(l.form || '')) continue;
     if (!(Date.parse(l.at) >= since)) continue;
-    rows.push([l.gclid, name, gadsTime(l.at), '', '']);
-    if (booked && l.stage === 'booked') rows.push([l.gclid, booked, gadsTime(l.updated_at || l.at), l.value || '', l.value ? 'USD' : '']);
+    rows.push([l.gclid, name, gadsTime(l.at), '', '', l.id]);
+    if (booked && l.stage === 'booked') rows.push([l.gclid, booked, gadsTime(l.updated_at || l.at), l.value || '', l.value ? 'USD' : '', l.id + '-booked']);
   }
   return rows;
 }
 function gadsCsv(rows) {
   const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-  return ['Parameters:TimeZone=America/New_York', 'Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency']
+  // Header row first (Data Manager reads line 1 as column names); each time carries its own UTC offset.
+  return ['Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency,Order ID']
     .concat(rows.map(r => r.map(q).join(','))).join('\n') + '\n';
 }
 function gadsFeedAuthOk(req) {
