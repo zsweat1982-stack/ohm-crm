@@ -2709,7 +2709,7 @@ const HIDDEN_ON_CONVERSIONS = new Set(['nabs', 'matchett']);
 // the single-lead rule below: "TEST" must be a whole word, and "ZZ" names also need "test" or "delete" in them.
 function isTestLeadStrict(l) {
   const nm = (l && l.name) || '';
-  return /^TEST\b/i.test(nm) || /\(delete\)/i.test(nm) || (/^ZZ/i.test(nm) && /test|delete/i.test(nm));
+  return /\bTEST\b/i.test(nm) || /\(delete\)/i.test(nm) || (/^ZZ/i.test(nm) && /test|delete/i.test(nm));
 }
 const clHits = new Map();
 // sendBeacon posts text/plain to avoid a CORS preflight; read it as JSON.
@@ -2812,7 +2812,7 @@ app.get('/api/client-leads', (req, res) => {
   for (const k of Object.values(CLIENT_KEYS)) { if (HIDDEN_ON_CONVERSIONS.has(k.slug)) continue; by[k.slug] = { slug: k.slug, name: k.name, count: 0, last: '' }; }
   for (const l of all) { const c = by[l.client]; if (!c) continue; c.count++; if (l.at > c.last) c.last = l.at; }
   const want = String(req.query.client || '');
-  const leads = all.filter(l => !want || l.client === want).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 300);
+  const leads = all.filter(l => !want || l.client === want).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 300).map(l => Object.assign({}, l, { is_test: isTestLeadStrict(l) }));
   res.json({ clients: Object.values(by), leads, tests: all.filter(isTestLeadStrict).length });
 });
 // Delete every TEST lead in one go (names marked TEST, ZZ... or "(delete)"). Real leads are never touched.
@@ -2830,7 +2830,7 @@ app.post('/api/client-leads/:id/delete-test', (req, res) => {
   if (i < 0) return res.status(404).json({ error: 'Not found.' });
   const l = all[i];
   const nm = l.name || '';
-  const isTest = (l.source === 'test' && /^TEST\b/i.test(nm)) || ((/^(ZZ|TEST)/i.test(nm) || /\(delete\)/i.test(nm)) && /test|delete/i.test(nm));
+  const isTest = isTestLeadStrict(l) || (l.source === 'test' && /^TEST\b/i.test(nm)) || ((/^(ZZ|TEST)/i.test(nm) || /\(delete\)/i.test(nm)) && /test|delete/i.test(nm));
   if (!isTest) return res.status(403).json({ error: 'Only test leads can be deleted here.' });
   all.splice(i, 1); saveClientLeads(all); console.log('[client-lead] deleted test lead', l.id); res.json({ ok: true });
 });
