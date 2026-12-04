@@ -2703,6 +2703,14 @@ const CLIENT_KEYS = {
 };
 function loadClientLeads() { try { return JSON.parse(fs.readFileSync(CLIENT_LEADS_FILE, 'utf8')); } catch { return []; } }
 function saveClientLeads(a) { const tmp = CLIENT_LEADS_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(a)); fs.renameSync(tmp, CLIENT_LEADS_FILE); }
+// Clients whose leads are still collected (their forms keep posting) but are kept off the Conversions page.
+const HIDDEN_ON_CONVERSIONS = new Set(['nabs', 'matchett']);
+// A lead is a test only if its name carries a clear marker. Used by the one-click bulk delete, so it is stricter than
+// the single-lead rule below: "TEST" must be a whole word, and "ZZ" names also need "test" or "delete" in them.
+function isTestLeadStrict(l) {
+  const nm = (l && l.name) || '';
+  return /^TEST\b/i.test(nm) || /\(delete\)/i.test(nm) || (/^ZZ/i.test(nm) && /test|delete/i.test(nm));
+}
 const clHits = new Map();
 // sendBeacon posts text/plain to avoid a CORS preflight; read it as JSON.
 app.use('/f', express.text({ type: 'text/plain', limit: '200kb' }), (req, res, next) => {
@@ -2800,12 +2808,20 @@ app.post('/f/:key', (req, res) => {
 });
 app.get('/api/client-leads', (req, res) => {
   if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
-  const all = loadClientLeads(), by = {};
-  for (const k of Object.values(CLIENT_KEYS)) by[k.slug] = { slug: k.slug, name: k.name, count: 0, last: '' };
+  const all = loadClientLeads().filter(l => !HIDDEN_ON_CONVERSIONS.has(l.client)), by = {};
+  for (const k of Object.values(CLIENT_KEYS)) { if (HIDDEN_ON_CONVERSIONS.has(k.slug)) continue; by[k.slug] = { slug: k.slug, name: k.name, count: 0, last: '' }; }
   for (const l of all) { const c = by[l.client]; if (!c) continue; c.count++; if (l.at > c.last) c.last = l.at; }
   const want = String(req.query.client || '');
   const leads = all.filter(l => !want || l.client === want).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 300);
-  res.json({ clients: Object.values(by), leads });
+  res.json({ clients: Object.values(by), leads, tests: all.filter(isTestLeadStrict).length });
+});
+// Delete every TEST lead in one go (names marked TEST, ZZ... or "(delete)"). Real leads are never touched.
+app.post('/api/client-leads/delete-all-test', (req, res) => {
+  if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
+  const all = loadClientLeads(), keep = all.filter(l => !isTestLeadStrict(l)), removed = all.length - keep.length;
+  if (removed) saveClientLeads(keep);
+  console.log('[client-lead] deleted', removed, 'test leads');
+  res.json({ ok: true, removed });
 });
 // Delete a TEST lead only: the name must carry a clear test marker (TEST, ZZ..., or '(delete)'). Real leads cannot be deleted here.
 app.post('/api/client-leads/:id/delete-test', (req, res) => {
