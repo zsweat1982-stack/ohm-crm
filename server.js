@@ -2905,12 +2905,18 @@ function normCall(slug, c, tz) {
     duration, phone, area_code: area, call_status: status, call_source, call_type: clip(c.call_type, 40),
     campaign: clip(c.campaign, 160), ad_group, source: 'google_ads' };
 }
+// Calls are kept from Nov 17, 2026 (midnight ET) on. Earlier calls are not imported, and any already stored are removed at boot.
+const CALLS_START = '2026-11-17T05:00:00.000Z';
+try {
+  const all = loadClientLeads(), keep = all.filter(l => !(l.kind === 'call' && l.at < CALLS_START));
+  if (keep.length < all.length) { saveClientLeads(keep); console.log('[calls] removed', all.length - keep.length, 'calls before', CALLS_START); }
+} catch (e) { console.error('[calls] prune failed -', e.message); }
 // Merge new calls into the bank. Returns { added, updated, skipped }.
 function mergeCalls(all, calls) {
   const idx = new Map(); for (const l of all) if (l.kind === 'call') idx.set(callKey(l), l);
   let added = 0, updated = 0, skipped = 0;
   for (const c of calls) {
-    if (!c) { skipped++; continue; }
+    if (!c || c.at < CALLS_START) { skipped++; continue; }
     const k = callKey(c), old = idx.get(k);
     if (old) {
       let ch = false;
