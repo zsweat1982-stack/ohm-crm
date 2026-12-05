@@ -2785,7 +2785,7 @@ app.post('/f/:key', (req, res) => {
   const dupe = all.find(l => l.client === client.slug && Date.now() - Date.parse(l.at) < 24 * 3600e3 && ((phone && l.phone === phone) || (email && l.email === email)));
   const lead = {
     id: 'CL' + Date.now().toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex').toUpperCase(),
-    client: client.slug, at: new Date().toISOString(), name, phone, email,
+    kind: 'form', client: client.slug, at: new Date().toISOString(), name, phone, email,
     address: clip(b.address, 240), zip: clip(b.zip, 12), service: clip(b.service || b.project_type || b.package, 120),
     message: clip(b.message || b.notes, 1000), form: clip(b.form_name || b.subject, 120), page: clip(b.page_url || b.page, 300),
     source, gclid, click_type, fbclid, utm_source: utm('utm_source'), utm_medium: utm('utm_medium'), utm_campaign: utm('utm_campaign'), utm_content: utm('utm_content'), utm_term: utm('utm_term'),
@@ -2810,10 +2810,14 @@ app.get('/api/client-leads', (req, res) => {
   if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
   const all = loadClientLeads().filter(l => !HIDDEN_ON_CONVERSIONS.has(l.client)), by = {};
   for (const k of Object.values(CLIENT_KEYS)) { if (HIDDEN_ON_CONVERSIONS.has(k.slug)) continue; by[k.slug] = { slug: k.slug, name: k.name, count: 0, last: '' }; }
-  for (const l of all) { const c = by[l.client]; if (!c) continue; c.count++; if (l.at > c.last) c.last = l.at; }
-  const want = String(req.query.client || '');
-  const leads = all.filter(l => !want || l.client === want).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 300).map(l => Object.assign({}, l, { is_test: isTestLeadStrict(l) }));
-  res.json({ clients: Object.values(by), leads, tests: all.filter(isTestLeadStrict).length });
+  for (const l of all) { const c = by[l.client]; if (!c) continue; c.count++; if (l.kind === 'call') c.calls = (c.calls || 0) + 1; else c.forms = (c.forms || 0) + 1; if (l.at > c.last) c.last = l.at; }
+  // ?client=<slug>&kind=form|call&from=YYYY-MM-DD&to=YYYY-MM-DD (dates inclusive, ET)
+  const want = String(req.query.client || ''), kind = String(req.query.kind || '');
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? wallToIso(req.query.from + ' 00:00', 'America/New_York') : '';
+  const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? new Date(Date.parse(wallToIso(req.query.to + ' 00:00', 'America/New_York')) + 864e5).toISOString() : '';
+  const match = all.filter(l => (!want || l.client === want) && (!from || l.at >= from) && (!to || l.at < to));
+  const leads = match.filter(l => !kind || (kind === 'call' ? l.kind === 'call' : l.kind !== 'call')).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 500).map(l => Object.assign({}, l, { is_test: isTestLeadStrict(l) }));
+  res.json({ clients: Object.values(by), leads, tests: all.filter(isTestLeadStrict).length, summary: leadSummary(match) });
 });
 // Delete every TEST lead in one go (names marked TEST, ZZ... or "(delete)"). Real leads are never touched.
 app.post('/api/client-leads/delete-all-test', (req, res) => {
@@ -2843,6 +2847,136 @@ app.post('/api/client-leads/:id/outcome', (req, res) => {
   l.updated_at = new Date().toISOString(); saveClientLeads(all); res.json({ ok: true });
 });
 
+// ---------- Google Ads phone calls in the lead bank ----------
+// Calls from Google Ads (the call button on an ad, or the tracked number on the client's site) never touch
+// a website form, so before this the lead bank missed most leads for call-heavy clients. Each call is a lead
+// record with kind 'call', next to the form leads (kind 'form', or no kind on older records), with the same
+// stages. Two ways in, both POST /gads/calls (basic auth GADS_FEED_USER / GADS_FEED_PASS, or a team session):
+//   1. A Google Ads Script in each client account, hourly: { client, calls: [{ start, precision, duration,
+//      area_code, status, display_location, campaign, ad_group, call_type }] }. Google's API gives the
+//      caller's area code but never the full number.
+//   2. The Report Editor "Call details" report as CSV: { client, csv }. It carries the full caller number but
+//      only the hour of each call. Used for backfill and to fill numbers in on calls the script already sent.
+// Dedupe: client + the UTC hour the call started in + duration + caller area code. A call seen again fills in
+// whatever it was missing (full number, minute-level time, ad group) and is never added twice.
+// Calls stay out of /gads/<client>.csv: Google already counts them as conversions.
+const GADS_ACCOUNTS = { '9767237237': 'vnphc' };   // Google Ads customer id -> client slug (scripts may also send the slug)
+const CALL_STATUS = { RECEIVED: 'received', MISSED: 'missed', received: 'received', missed: 'missed', 'received call': 'received', 'missed call': 'missed' };
+function callDigits(v) { const d = String(v || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }
+function callPhone(v) { const d = callDigits(v); return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : ''; }
+function callHourKey(iso) { const t = Date.parse(iso); return isNaN(t) ? '' : new Date(Math.floor(t / 3600e3) * 3600e3).toISOString().slice(0, 13); }
+function callKey(c) { return [c.client, callHourKey(c.at), c.duration, c.area_code || ''].join('|'); }
+// Wall-clock time in a time zone ("2026-11-18 09:00", "Nov 18, 2026 9 AM") -> ISO UTC.
+function wallToIso(s, tz) {
+  s = String(s || '').trim(); if (!s) return '';
+  if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(s) && !isNaN(Date.parse(s))) return new Date(s).toISOString();
+  let y, mo, d, h = 0, mi = 0, se = 0, m;
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2})(?::(\d{2}))?(?::(\d{2}))?)?/.exec(s))) [y, mo, d, h, mi, se] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0, m[6] || 0].map(Number);
+  else if ((m = /^(?:\w+,\s*)?([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})(?:,? (\d{1,2})(?::(\d{2}))?(?::(\d{2}))?\s*([AaPp])\.?[Mm]?\.?)?/.exec(s))) {
+    y = +m[3]; mo = MON[m[1].toLowerCase()]; d = +m[2]; h = +(m[4] || 0); mi = +(m[5] || 0); se = +(m[6] || 0);
+    if (m[7]) { const pm = /p/i.test(m[7]); if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
+  } else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:,? (\d{1,2})(?::(\d{2}))?(?::(\d{2}))?\s*([AaPp])?\.?[Mm]?\.?)?/.exec(s))) {
+    y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; mo = +m[1]; d = +m[2]; h = +(m[4] || 0); mi = +(m[5] || 0); se = +(m[6] || 0);
+    if (m[7]) { const pm = /p/i.test(m[7]); if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
+  } else return '';
+  if (!mo || !d || !y) return '';
+  // Find the zone's offset at that moment: guess UTC, see what wall time that is in tz, correct by the gap (twice for DST edges).
+  let t = Date.UTC(y, mo - 1, d, h, mi, se);
+  for (let i = 0; i < 2; i++) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(t)).map(x => [x.type, +x.value || 0]));
+    t += Date.UTC(y, mo - 1, d, h, mi, se) - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  }
+  return new Date(t).toISOString();
+}
+// One call from the script or a CSV row -> a clean record, or null if it has no usable time.
+function normCall(slug, c, tz) {
+  const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+  const at = wallToIso(c.start, tz); if (!at) return null;
+  const phone = callPhone(c.caller), area = (/\d{3}/.exec(clip(c.area_code, 10)) || [''])[0] || phone.slice(0, 3);
+  const duration = Math.max(0, Math.round(+String(c.duration == null ? 0 : c.duration).replace(/[^\d.]/g, '') || 0));
+  let status = CALL_STATUS[clip(c.status, 20)] || CALL_STATUS[clip(c.status, 20).toLowerCase()] || '';
+  if (!status) status = duration > 0 ? 'received' : 'missed';
+  const loc = clip(c.display_location || c.source, 40).toLowerCase();
+  const call_source = /landing|website|site|page/.test(loc) ? 'website' : 'ad';
+  const ad_group = clip(c.ad_group, 160).replace(/^--$/, '');
+  return { kind: 'call', client: slug, at, at_precision: c.precision === 'hour' || !/\d:\d/.test(String(c.start)) ? 'hour' : 'minute',
+    duration, phone, area_code: area, call_status: status, call_source, call_type: clip(c.call_type, 40),
+    campaign: clip(c.campaign, 160), ad_group, source: 'google_ads' };
+}
+// Merge new calls into the bank. Returns { added, updated, skipped }.
+function mergeCalls(all, calls) {
+  const idx = new Map(); for (const l of all) if (l.kind === 'call') idx.set(callKey(l), l);
+  let added = 0, updated = 0, skipped = 0;
+  for (const c of calls) {
+    if (!c) { skipped++; continue; }
+    const k = callKey(c), old = idx.get(k);
+    if (old) {
+      let ch = false;
+      if (c.phone && !old.phone) { old.phone = c.phone; old.repeat = old.repeat || all.some(l => l !== old && l.client === old.client && l.phone && callDigits(l.phone) === callDigits(c.phone) && Date.parse(l.at) <= Date.parse(old.at) && Date.parse(old.at) - Date.parse(l.at) < 24 * 3600e3); ch = true; }
+      if (c.at_precision === 'minute' && old.at_precision !== 'minute') { old.at = c.at; old.at_precision = 'minute'; ch = true; }
+      for (const f of ['ad_group', 'campaign', 'call_type']) if (c[f] && !old[f]) { old[f] = c[f]; ch = true; }
+      if (ch) { old.updated_at = new Date().toISOString(); updated++; } else skipped++;
+      continue;
+    }
+    const prior = c.phone && all.find(l => l.client === c.client && l.phone && callDigits(l.phone) === callDigits(c.phone) && Math.abs(Date.parse(c.at) - Date.parse(l.at)) < 24 * 3600e3);
+    const rec = Object.assign({ id: 'CC' + Date.parse(c.at).toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex').toUpperCase(), name: '' }, c,
+      { stage: 'new', value: '', repeat: !!prior, received_at: new Date().toISOString() });
+    all.push(rec); idx.set(k, rec); added++;
+  }
+  return { added, updated, skipped };
+}
+// Report Editor "Call details" CSV -> rows for normCall. Reads headers by name, so column order does not matter.
+// Google's download may start with a title line and a date-range line before the header row; those are skipped.
+function parseCallCsv(text) {
+  const rows = [], s = String(text || '').replace(/^\uFEFF/, '');
+  let row = [], f = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (q) { if (ch === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; continue; }
+    if (ch === '"') q = true; else if (ch === ',' || ch === '\t') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && s[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const hi = rows.findIndex(r => r.some(c => /start time|start date/i.test(c)) && r.some(c => /duration/i.test(c)));
+  if (hi < 0) return [];
+  const H = rows[hi].map(h => h.trim().toLowerCase()), col = re => H.findIndex(h => re.test(h));
+  const ci = { start: col(/^start (time|date)/), caller: col(/caller phone|phone number/), area: col(/area code/), dur: col(/duration/), status: col(/^(call )?status/),
+    src: col(/call source|display location/), type: col(/^call type|^type/), camp: col(/^campaign$/), ag: col(/^ad group$/) };
+  const g = (r, i) => i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim();
+  return rows.slice(hi + 1).filter(r => g(r, ci.start) && !/^total/i.test(g(r, 0))).map(r => ({
+    start: g(r, ci.start), caller: g(r, ci.caller), area_code: g(r, ci.area), duration: g(r, ci.dur), status: g(r, ci.status),
+    display_location: g(r, ci.src), call_type: g(r, ci.type), campaign: g(r, ci.camp), ad_group: g(r, ci.ag) }));
+}
+app.post('/gads/calls', express.json({ limit: '5mb' }), (req, res) => {
+  const viaSession = !!authedUser(req), viaFeed = !viaSession && gadsFeedAuthOk(req);
+  if (!viaSession && !viaFeed) { res.set('WWW-Authenticate', 'Basic realm="gads"'); return res.status(401).json({ error: 'auth required' }); }
+  const b = req.body || {};
+  const slug = GADS_ACCOUNTS[String(b.customer_id || '').replace(/\D/g, '')] || String(b.client || '');
+  if (!Object.values(CLIENT_KEYS).some(k => k.slug === slug)) return res.status(400).json({ error: 'Unknown client.' });
+  const tz = /^[A-Za-z_]+\/[A-Za-z_\/]+$/.test(String(b.time_zone || '')) ? b.time_zone : 'America/New_York';
+  const raw = typeof b.csv === 'string' ? parseCallCsv(b.csv) : Array.isArray(b.calls) ? b.calls : [];
+  if (raw.length > 5000) return res.status(413).json({ error: 'Too many calls in one post (max 5000).' });
+  const all = loadClientLeads(), r = mergeCalls(all, raw.map(c => normCall(slug, c || {}, tz)));
+  if (r.added || r.updated) { try { saveClientLeads(all); } catch (e) { console.error('[calls] save failed -', e.message); return res.status(500).json({ error: 'save failed' }); } }
+  console.log(`[calls] ${slug} via=${viaSession ? 'session' : 'feed'} ${b.csv ? 'csv' : 'script'} sent=${raw.length} added=${r.added} updated=${r.updated} skipped=${r.skipped}`);
+  const calls = all.filter(l => l.client === slug && l.kind === 'call');
+  res.json(Object.assign({ ok: true, client: slug, sent: raw.length, total_calls: calls.length, last_call: calls.reduce((m, l) => l.at > m ? l.at : m, '') }, r));
+});
+// Lead totals for one client over a date range, for reports (the Saturday PDF) and the Conversions page.
+// Counts forms and calls the same way: every record is a lead; 'lost' ones are reported separately.
+function leadSummary(leads) {
+  const forms = leads.filter(l => l.kind !== 'call'), calls = leads.filter(l => l.kind === 'call');
+  const by = (arr, f) => arr.reduce((o, l) => { const k = f(l) || '(none)'; o[k] = (o[k] || 0) + 1; return o; }, {});
+  const callers = new Set(calls.filter(l => l.phone).map(l => callDigits(l.phone)));
+  return { leads: leads.length, forms: forms.length, calls: calls.length, lost: leads.filter(l => l.stage === 'lost').length,
+    calls_60s: calls.filter(l => l.duration >= 60).length, calls_missed: calls.filter(l => l.call_status === 'missed').length,
+    callers_known: callers.size, calls_hidden_number: calls.filter(l => !l.phone).length,
+    calls_by_source: by(calls, l => l.call_source), calls_by_campaign: by(calls, l => l.campaign + (l.ad_group ? ' / ' + l.ad_group : '')),
+    by_stage: by(leads, l => l.stage) };
+}
+
 // ---------- Google Ads offline conversion feed ----------
 // GET /gads/<client>.csv returns the client's ad-click leads in Google Ads' "conversions from clicks"
 // upload format, so Google counts every real lead the CRM got from an ad (its own tag misses some).
@@ -2861,6 +2995,7 @@ function gadsTime(iso) {
 function gadsFeedRows(leads, slug, opts = {}) {
   const name = opts.name || 'CRM lead', booked = opts.booked || '', since = Date.now() - 89 * 864e5, rows = [];
   for (const l of leads) {
+    if (l.kind === 'call') continue;   // calls are already Google Ads conversions
     if (l.client !== slug || !l.gclid || l.repeat || l.stage === 'lost') continue;   // 'lost' = not a real care lead (e.g. a job seeker)
     if (l.click_type ? l.click_type !== 'gclid' : /^0AAAAA/.test(l.gclid)) continue;   // gbraid/wbraid cannot go in this column
     if (GADS_JOB_RX.test(l.page || '') || GADS_JOB_RX.test(l.form || '')) continue;
