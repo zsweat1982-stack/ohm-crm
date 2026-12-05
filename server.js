@@ -2860,12 +2860,13 @@ app.post('/api/client-leads/:id/outcome', (req, res) => {
 // Dedupe: client + the UTC hour the call started in + duration + caller area code. A call seen again fills in
 // whatever it was missing (full number, minute-level time, ad group) and is never added twice.
 // Calls stay out of /gads/<client>.csv: Google already counts them as conversions.
-const GADS_ACCOUNTS = { '9767237237': 'vnphc' };   // Google Ads customer id -> client slug (scripts may also send the slug)
+const GADS_ACCOUNTS = { '9767237237': 'vnphc', '7814886780': 'sun-and-shield' };   // Google Ads customer id -> client slug (scripts may also send the slug)
 const CALL_STATUS = { RECEIVED: 'received', MISSED: 'missed', received: 'received', missed: 'missed', 'received call': 'received', 'missed call': 'missed' };
 function callDigits(v) { const d = String(v || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; }
 function callPhone(v) { const d = callDigits(v); return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : ''; }
 function callHourKey(iso) { const t = Date.parse(iso); return isNaN(t) ? '' : new Date(Math.floor(t / 3600e3) * 3600e3).toISOString().slice(0, 13); }
-function callKey(c) { return [c.client, callHourKey(c.at), c.duration, c.area_code || ''].join('|'); }
+// Google's API leaves the area code empty on calls under 15 seconds, so those match on time and duration alone.
+function callKey(c) { return [c.client, callHourKey(c.at), c.duration, c.duration >= 15 ? (c.area_code || '') : ''].join('|'); }
 // Wall-clock time in a time zone ("2026-11-18 09:00", "Nov 18, 2026 9 AM") -> ISO UTC.
 function wallToIso(s, tz) {
   s = String(s || '').trim(); if (!s) return '';

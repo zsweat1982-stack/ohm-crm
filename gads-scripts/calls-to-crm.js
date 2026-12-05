@@ -7,7 +7,7 @@
  *
  * Every run sends the last DAYS days of calls. The CRM drops any call it already has, so a run that
  * repeats calls is harmless, and calls Google posts late (often a day) are picked up on a later run.
- * Google's API gives the caller's area code, never the full number. Full numbers come from the
+ * Google's API gives the caller's area code (empty under 15 s), never the full number. Full numbers come from the
  * Call details report, imported on the CRM's Conversions page.
  */
 var CLIENT = 'vnphc';               // vnphc | sun-and-shield | ifab
