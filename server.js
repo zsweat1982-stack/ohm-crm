@@ -2850,6 +2850,7 @@ app.post('/api/client-leads/:id/outcome', (req, res) => {
 // a signed-in team member can also download it. Rows: last 90 days, Google click IDs only (gbraid and
 // wbraid are skipped), no repeats, no job applications. Re-pulling the same rows is safe: Google skips
 // a click ID + conversion name + time it already has.
+// Mark a lead 'lost' in the CRM (job seeker, spam) and it drops out of the next pull.
 const GADS_JOB_RX = /our-caregivers|career|employment|job|apply|application|hiring/i;
 function gadsTime(iso) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'longOffset' })
@@ -2860,7 +2861,7 @@ function gadsTime(iso) {
 function gadsFeedRows(leads, slug, opts = {}) {
   const name = opts.name || 'CRM lead', booked = opts.booked || '', since = Date.now() - 89 * 864e5, rows = [];
   for (const l of leads) {
-    if (l.client !== slug || !l.gclid || l.repeat) continue;
+    if (l.client !== slug || !l.gclid || l.repeat || l.stage === 'lost') continue;   // 'lost' = not a real care lead (e.g. a job seeker)
     if (l.click_type ? l.click_type !== 'gclid' : /^0AAAAA/.test(l.gclid)) continue;   // gbraid/wbraid cannot go in this column
     if (GADS_JOB_RX.test(l.page || '') || GADS_JOB_RX.test(l.form || '')) continue;
     if (!(Date.parse(l.at) >= since)) continue;
