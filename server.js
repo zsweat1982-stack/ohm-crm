@@ -2884,7 +2884,10 @@ function gadsFeedAuthOk(req) {
   return got.length === want.length && crypto.timingSafeEqual(got, want);
 }
 app.get('/gads/:file', (req, res) => {
-  if (!authedUser(req) && !gadsFeedAuthOk(req)) { res.set('WWW-Authenticate', 'Basic realm="gads"'); return res.status(401).send('auth required'); }
+  const viaSession = !!authedUser(req), viaFeed = !viaSession && gadsFeedAuthOk(req);
+  // One line per pull (never the credentials) so a failed Google Ads fetch can be diagnosed from the logs.
+  console.log(`[gads] ${req.params.file} ua="${String(req.headers['user-agent'] || '').slice(0, 80)}" auth=${req.headers.authorization ? 'sent' : 'none'} session=${viaSession} feed_ok=${viaFeed} user_set=${!!process.env.GADS_FEED_USER} pass_len=${(process.env.GADS_FEED_PASS || '').length}`);
+  if (!viaSession && !viaFeed) { res.set('WWW-Authenticate', 'Basic realm="gads"'); return res.status(401).send('auth required'); }
   const m = /^([a-z0-9-]+)\.csv$/.exec(String(req.params.file));
   if (!m || !Object.values(CLIENT_KEYS).some(k => k.slug === m[1])) return res.status(404).send('Unknown client.');
   const clipName = v => String(v || '').replace(/[^\w \-()]/g, '').trim().slice(0, 100);
