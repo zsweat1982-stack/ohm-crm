@@ -18,7 +18,8 @@ client lead bank next to the website form leads, as a lead with kind `call`. See
   nothing is added twice. Add the Ad group column to fill in Search ad groups (doing so hides Performance Max
   rows in Google's report, so import the plain report first if you want every call).
 
-Calls before Nov 17, 2026 are not kept (CALLS_START in server.js).
+Only calls from the call button on an ad that last 60 seconds or more are kept, from Nov 17, 2026 on. Calls to the website tracked number and
+earlier calls are dropped (CALLS_START / callKept in server.js).
 
 Dedupe: client + the hour the call started + duration + caller area code (area code ignored under 15 s).
 
