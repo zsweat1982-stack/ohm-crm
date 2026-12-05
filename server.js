@@ -2946,7 +2946,7 @@ function parseCallCsv(text) {
     src: col(/call source|display location/), type: col(/^call type|^type/), camp: col(/^campaign$/), ag: col(/^ad group$/) };
   const g = (r, i) => i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim();
   return rows.slice(hi + 1).filter(r => g(r, ci.start) && !/^total/i.test(g(r, 0))).map(r => ({
-    start: g(r, ci.start), caller: g(r, ci.caller), area_code: g(r, ci.area), duration: g(r, ci.dur), status: g(r, ci.status),
+    start: g(r, ci.start), precision: 'hour', caller: g(r, ci.caller), area_code: g(r, ci.area), duration: g(r, ci.dur), status: g(r, ci.status),
     display_location: g(r, ci.src), call_type: g(r, ci.type), campaign: g(r, ci.camp), ad_group: g(r, ci.ag) }));
 }
 app.post('/gads/calls', express.json({ limit: '5mb' }), (req, res) => {
