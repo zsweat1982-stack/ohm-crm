@@ -1,0 +1,21 @@
+{
+  "name": "ohm-seo-list-video",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "still:hook": "remotion still src/index.ts SeoList out/hook.png --frame=60",
+    "still:list": "remotion still src/index.ts SeoList out/list.png --frame=200",
+    "render": "remotion render src/index.ts SeoList out/seo-list.mp4"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.548",
+    "@remotion/cli": "^4.0.548",
+    "@remotion/google-fonts": "^4.0.548",
+    "@types/react": "^18.3.32",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.548",
+    "typescript": "^7.0.2"
+  }
+}

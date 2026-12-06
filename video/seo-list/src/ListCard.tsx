@@ -1,0 +1,51 @@
+import React from "react";
+import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { BRAND, CONFIG, ITEMS } from "./config";
+import { fontFamily } from "./fonts";
+
+export const ListCard: React.FC<{ index: number }> = ({ index }) => {
+  const frame = useCurrentFrame();
+  const t = interpolate(frame, [0, CONFIG.SNAP_FRAMES], [0, 1], {
+    extrapolateRight: "clamp",
+    easing: Easing.out(Easing.cubic),
+  });
+  const title = ITEMS[index];
+  const longest = Math.max(...title.split(" ").map((w) => w.length));
+  const fontSize = longest > 12 ? 76 : 90;
+
+  return (
+    <>
+      {/* Progress bar: thin, just inside the top safe zone */}
+      <div style={{ position: "absolute", top: CONFIG.SAFE_TOP + 10, left: 60, right: 60, height: 8, background: "rgba(255,255,255,0.14)", borderRadius: 4 }}>
+        <div style={{ width: `${((index + 1) / ITEMS.length) * 100}%`, height: "100%", background: BRAND.red, borderRadius: 4 }} />
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          top: CONFIG.SAFE_TOP + 40,
+          bottom: CONFIG.SAFE_BOTTOM,
+          left: 70,
+          right: 70,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          fontFamily,
+          opacity: t,
+          transform: `scale(${0.9 + 0.1 * t})`,
+        }}
+      >
+        <div style={{ color: BRAND.red, fontWeight: 800, fontSize: 200, lineHeight: 1, letterSpacing: -4 }}>
+          {String(index + 1).padStart(2, "0")}
+        </div>
+        <div style={{ color: BRAND.white, fontWeight: 800, fontSize, lineHeight: 1.12, marginTop: 36 }}>{title}</div>
+        <div style={{ width: 140, height: 10, background: BRAND.red, borderRadius: 5, marginTop: 44 }} />
+        <div style={{ color: BRAND.grey, fontWeight: 600, fontSize: 34, marginTop: 36, letterSpacing: 2 }}>
+          {index + 1} / {ITEMS.length}
+        </div>
+      </div>
+    </>
+  );
+};
