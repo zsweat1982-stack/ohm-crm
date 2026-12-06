@@ -25,7 +25,9 @@ Dedupe: client + the hour the call started + duration + caller area code (area c
 
 ## Install in a client account (about 3 minutes each)
 
-1. Google Ads (as zac@openheartmediaco.com) > the client account > Tools > Bulk actions > Scripts > + > New script.
+1. Google Ads > the client account > Tools > Bulk actions > Scripts > + > New script. VNPHC (976-723-7237) and
+   Sun & Shield (781-488-6780): zac@openheartmediaco.com. iFab (551-491-7146): openheartmediamcc@openheartmediaco.com,
+   under the Open Heart Media manager account 403-281-6552.
 2. Name it `OHM calls to CRM`. Paste `calls-to-crm.js`.
 3. Set `CLIENT` (`vnphc`, `sun-and-shield` or `ifab`). Paste `GADS_FEED_USER` and `GADS_FEED_PASS` from
    Render > ohm-crm > Environment into `USER` and `PASS` yourself.
