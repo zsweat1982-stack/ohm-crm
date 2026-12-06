@@ -1,6 +1,4 @@
-import { loadFont } from "@remotion/google-fonts/Montserrat";
+import { loadFont } from "@remotion/google-fonts/Anton";
 
-export const { fontFamily } = loadFont("normal", {
-  weights: ["600", "800"],
-  subsets: ["latin"],
-});
+// Anton ships a single weight (400). All text is uppercased via textTransform.
+export const { fontFamily } = loadFont("normal", { subsets: ["latin"] });

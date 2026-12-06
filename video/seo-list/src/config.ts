@@ -7,7 +7,7 @@ export const BRAND = {
   white: "#FFFFFF",
   red: "#B03A3A",
   grey: "#C9CED8",
-  font: "Montserrat",
+  font: "Anton",
 };
 
 export const CONFIG = {

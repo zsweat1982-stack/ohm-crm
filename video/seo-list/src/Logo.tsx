@@ -17,7 +17,7 @@ export const Logo: React.FC<{ width: number; style?: React.CSSProperties }> = ({
           border: `3px dashed ${BRAND.grey}`,
           color: BRAND.grey,
           fontFamily,
-          fontWeight: 600,
+          fontWeight: 400,
           fontSize: Math.round(width / 12),
           display: "flex",
           alignItems: "center",

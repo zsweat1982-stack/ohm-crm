@@ -14,8 +14,8 @@ export const Recap: React.FC = () => {
     const o = interpolate(frame, [start, start + CONFIG.RECAP_FADE], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
     return (
       <div key={i} style={{ height: 84, display: "flex", alignItems: "center", gap: 18, opacity: o, transform: `translateY(${(1 - o) * 12}px)` }}>
-        <div style={{ color: BRAND.red, fontWeight: 800, fontSize: 36, width: 52, flexShrink: 0 }}>{String(i + 1).padStart(2, "0")}</div>
-        <div style={{ color: BRAND.white, fontWeight: 600, fontSize: 32, lineHeight: 1.15 }}>{ITEMS[i]}</div>
+        <div style={{ color: BRAND.red, fontWeight: 400, fontSize: 46, width: 62, flexShrink: 0 }}>{String(i + 1).padStart(2, "0")}</div>
+        <div style={{ color: BRAND.white, fontWeight: 400, fontSize: 42, lineHeight: 1.08, letterSpacing: 1 }}>{ITEMS[i]}</div>
       </div>
     );
   };
@@ -29,6 +29,8 @@ export const Recap: React.FC = () => {
         left: 60,
         right: 60,
         fontFamily,
+        fontWeight: 400,
+        textTransform: "uppercase",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -36,7 +38,7 @@ export const Recap: React.FC = () => {
       }}
     >
       <div style={{ textAlign: "center", opacity: head, marginBottom: 44 }}>
-        <div style={{ color: BRAND.white, fontWeight: 800, fontSize: 64, lineHeight: 1.1 }}>26 SEO terms to know</div>
+        <div style={{ color: BRAND.white, fontWeight: 400, fontSize: 94, lineHeight: 1.05, letterSpacing: 2 }}>26 SEO terms to know</div>
         <div style={{ width: 140, height: 8, background: BRAND.red, borderRadius: 4, margin: "22px auto 0" }} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 36, width: "100%" }}>

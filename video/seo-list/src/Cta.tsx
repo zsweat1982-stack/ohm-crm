@@ -25,13 +25,17 @@ export const Cta: React.FC = () => {
         justifyContent: "center",
         textAlign: "center",
         fontFamily,
+        fontWeight: 400,
+        textTransform: "uppercase",
       }}
     >
       <div style={pop(0)}>
         <Logo width={700} />
       </div>
-      <div style={{ ...pop(s), color: BRAND.white, fontWeight: 800, fontSize: 72, lineHeight: 1.15, marginTop: 90 }}>
-        Need help with this?
+      <div style={{ ...pop(s), color: BRAND.white, fontWeight: 400, fontSize: 124, lineHeight: 1.05, letterSpacing: 2, marginTop: 90 }}>
+        Need help
+        <br />
+        with this?
         <br />
         Let's talk.
       </div>
@@ -41,9 +45,10 @@ export const Cta: React.FC = () => {
           marginTop: 70,
           background: BRAND.red,
           color: BRAND.white,
-          fontWeight: 800,
-          fontSize: 46,
-          padding: "30px 56px",
+          fontWeight: 400,
+          fontSize: 62,
+          letterSpacing: 3,
+          padding: "28px 56px",
           borderRadius: 24,
         }}
       >

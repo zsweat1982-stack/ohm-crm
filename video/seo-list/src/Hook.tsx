@@ -27,15 +27,17 @@ export const Hook: React.FC = () => {
         justifyContent: "center",
         alignItems: "center",
         fontFamily,
-        fontWeight: 800,
+        fontWeight: 400,
+        textTransform: "uppercase" as const,
+        letterSpacing: 2,
         textAlign: "center",
-        gap: 64,
+        gap: 70,
       }}
     >
       {LINES.map((sentenceLines, s) => (
         <div key={s} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {sentenceLines.map((line, l) => (
-            <div key={l} style={{ display: "flex", justifyContent: "center", gap: "0.28em", fontSize: 96, lineHeight: 1.12 }}>
+            <div key={l} style={{ display: "flex", justifyContent: "center", gap: "0.24em", fontSize: 132, lineHeight: 1.06 }}>
               {line.split(" ").map((word) => {
                 const my = idx++;
                 const start = CONFIG.HOOK_WORD_START + my * CONFIG.HOOK_WORD_STAGGER + (s > 0 ? CONFIG.HOOK_LINE_GAP_EXTRA : 0);

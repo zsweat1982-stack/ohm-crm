@@ -11,7 +11,7 @@ export const ListCard: React.FC<{ index: number }> = ({ index }) => {
   });
   const title = ITEMS[index];
   const longest = Math.max(...title.split(" ").map((w) => w.length));
-  const fontSize = longest > 12 ? 76 : 90;
+  const fontSize = longest > 12 ? 128 : 150;
 
   return (
     <>
@@ -33,16 +33,18 @@ export const ListCard: React.FC<{ index: number }> = ({ index }) => {
           justifyContent: "center",
           textAlign: "center",
           fontFamily,
+          fontWeight: 400,
+          textTransform: "uppercase",
           opacity: t,
           transform: `scale(${0.9 + 0.1 * t})`,
         }}
       >
-        <div style={{ color: BRAND.red, fontWeight: 800, fontSize: 200, lineHeight: 1, letterSpacing: -4 }}>
+        <div style={{ color: BRAND.red, fontWeight: 400, fontSize: 300, lineHeight: 1 }}>
           {String(index + 1).padStart(2, "0")}
         </div>
-        <div style={{ color: BRAND.white, fontWeight: 800, fontSize, lineHeight: 1.12, marginTop: 36 }}>{title}</div>
+        <div style={{ color: BRAND.white, fontWeight: 400, fontSize, lineHeight: 1.08, marginTop: 30, letterSpacing: 2 }}>{title}</div>
         <div style={{ width: 140, height: 10, background: BRAND.red, borderRadius: 5, marginTop: 44 }} />
-        <div style={{ color: BRAND.grey, fontWeight: 600, fontSize: 34, marginTop: 36, letterSpacing: 2 }}>
+        <div style={{ color: BRAND.grey, fontWeight: 400, fontSize: 40, marginTop: 36, letterSpacing: 4 }}>
           {index + 1} / {ITEMS.length}
         </div>
       </div>
