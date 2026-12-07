@@ -1,3 +1,5 @@
+> **Easiest install:** on the CRM's Conversions page, open Google Ads calls → *Install the hourly script in Google Ads* and click *Copy … script*. It comes with the client and login already filled in (admins only), so you skip the Render lookup below.
+
 # Google Ads calls -> OHM CRM lead bank
 
 Every Google Ads phone call (call button on an ad, or the tracked number on the client's site) lands in the

@@ -2958,6 +2958,26 @@ function parseCallCsv(text) {
     start: g(r, ci.start), precision: 'hour', caller: g(r, ci.caller), area_code: g(r, ci.area), duration: g(r, ci.dur), status: g(r, ci.status),
     display_location: g(r, ci.src), call_type: g(r, ci.type), campaign: g(r, ci.camp), ad_group: g(r, ci.ag) }));
 }
+// The hourly calls script with the client and feed login already filled in, so installing it is copy, paste,
+// Authorize, Preview, Hourly. Admins only, never cached; the login stays on the server until an admin asks for it.
+app.get('/api/gads/calls-script/:client', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const slug = String(req.params.client || '');
+  if (!Object.values(GADS_ACCOUNTS).includes(slug)) return res.status(404).json({ error: 'No Google Ads account for that client.' });
+  const user = process.env.GADS_FEED_USER || '', pass = process.env.GADS_FEED_PASS || '';
+  if (!user || !pass) return res.status(500).json({ error: 'GADS_FEED_USER and GADS_FEED_PASS are not set on the server.' });
+  let src;
+  try { src = fs.readFileSync(path.join(__dirname, 'gads-scripts', 'calls-to-crm.js'), 'utf8'); } catch { return res.status(500).json({ error: 'Script file missing.' }); }
+  const lit = v => JSON.stringify(v).replace(/'/g, "\\u0027");
+  src = src.replace(/^var CLIENT = .*$/m, 'var CLIENT = ' + lit(slug) + ';')
+    .replace(/^var USER = .*$/m, 'var USER = ' + lit(user) + ';')
+    .replace(/^var PASS = .*$/m, 'var PASS = ' + lit(pass) + ';')
+    .replace(/^var URL = .*$/m, 'var URL = ' + lit(req.protocol === 'https' || req.get('x-forwarded-proto') === 'https' ? 'https://' + req.get('host') + '/gads/calls' : 'https://app.openheartmediaco.com/gads/calls') + ';');
+  const cid = Object.keys(GADS_ACCOUNTS).find(k => GADS_ACCOUNTS[k] === slug);
+  res.set('Cache-Control', 'no-store');
+  res.json({ client: slug, account: cid.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3'), script: src });
+});
+
 app.post('/gads/calls', express.json({ limit: '5mb' }), (req, res) => {
   const viaSession = !!authedUser(req), viaFeed = !viaSession && gadsFeedAuthOk(req);
   if (!viaSession && !viaFeed) { res.set('WWW-Authenticate', 'Basic realm="gads"'); return res.status(401).json({ error: 'auth required' }); }
