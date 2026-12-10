@@ -2694,7 +2694,8 @@ app.post('/api/admin/users/:id/pipeline', (req, res) => {
 const CLIENT_LEADS_FILE = path.join(DATA_DIR, 'client_leads.json');
 const CLIENT_KEYS = {
   '3a41df33b14ce740a8c09819': { slug: 'vnphc', name: 'Visiting Nurse Private Home Care' },
-  'ed5524304f917640f2edf85f': { slug: 'sun-and-shield', name: 'Sun and Shield', notify: ['steven@shieldfilms.com', 'neal@shieldfilms.com'] },
+  'ed5524304f917640f2edf85f': { slug: 'sun-and-shield', name: 'Sun and Shield', notify: ['steven@shieldfilms.com', 'neal@shieldfilms.com'],
+    confirm: { brand: 'Sun and Shield Automotive Appearance Protection', phone: '(678) 392-4700', address: '5735 N. Commerce Ct, Suite G, Alpharetta, GA 30004', hours: 'Monday to Friday, 8:30 AM to 5:30 PM', caller: 'Steven or Neal', replyTo: 'steven@shieldfilms.com' } },
   '0f731c16d0db2de5d971910b': { slug: 'ifab', name: 'iFab' },
   '662ea6711b89fc3c597d0fc6': { slug: 'matchett', name: 'Matchett Homes' },
   'd06993d92974f4de052eae18': { slug: 'abls', name: "America's Best Lighting" },
@@ -2798,13 +2799,22 @@ app.post('/f/:key', (req, res) => {
   if (lead.repeat || client.slug === 'ohm') return;
   const subject = 'New ' + client.name + ' lead: ' + (name || phone || email);
   const html = '<b>' + esc(name) + '</b><br>Phone: ' + esc(phone || 'not given') + '<br>Email: ' + esc(email || 'not given') + (lead.address ? '<br>' + esc(lead.address) : '') + (lead.zip ? ' ' + esc(lead.zip) : '')
-      + (extra.vehicle ? '<br>Vehicle: ' + esc(extra.vehicle) : '') + (extra.vehicle_type ? '<br>Car type: ' + esc(extra.vehicle_type) : '') + (extra.vehicle_age ? '<br>Car age: ' + esc(extra.vehicle_age) : '') + (extra.timing ? '<br>Timing: ' + esc(extra.timing) : '') + (lead.service ? '<br>Service: ' + esc(lead.service) : '') + (extra.offer ? '<br>Offer: ' + esc(extra.offer) : '')
+      + (extra.vehicle ? '<br>Vehicle: ' + esc(extra.vehicle) : '') + (extra.vehicle_type ? '<br>Car type: ' + esc(extra.vehicle_type) : '') + (extra.vehicle_age ? '<br>Car age: ' + esc(extra.vehicle_age) : '') + (extra.coverage ? '<br>Coverage: ' + esc(extra.coverage) : '') + (extra.timing ? '<br>Timing: ' + esc(extra.timing) : '') + (lead.service ? '<br>Service: ' + esc(lead.service) : '') + (extra.offer ? '<br>Offer: ' + esc(extra.offer) : '')
       + '<br>Source: ' + esc(source) + (lead.utm_campaign ? ' (' + esc(lead.utm_campaign) + (lead.utm_content ? ' / ' + esc(lead.utm_content) : '') + ')' : '')
       + (lead.page ? '<br>Page: ' + esc(String(lead.page).split('?')[0]) : '') + (lead.message ? '<br>Message: ' + esc(lead.message) : '');
   if (process.env.SENDGRID_API_KEY && NOTIFY.length) softStage(sendLeadMail({ to: NOTIFY, subject: `[OHM] ${subject}`, html }), 15000, 'client lead alert').catch(() => {});
   // The client's own team gets the same lead details, only for clients with a notify list.
-  if (client.notify) softStage(alertClient(client.notify, subject, html), 15000, 'client lead notify')
+  const isTest = isTestLeadStrict(lead);
+  if (client.notify && !isTest) softStage(alertClient(client.notify, subject, html), 15000, 'client lead notify')
     .catch(e => console.error('[client-lead] client notify failed', client.slug, e.message));
+  // Confirmation to the lead. Test leads only email addresses on our own domain.
+  const okAddr = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && (!isTest || /@openheartmediaco\.com$/i.test(email));
+  if (client.confirm && okAddr && extra.landing_page && process.env.SENDGRID_API_KEY) {
+    const first = (name.split(/\s+/)[0] || '').replace(/^./, ch => ch.toUpperCase());
+    softStage(sendLeadMail({ to: email, bcc: email.toLowerCase() === OWNER_EMAIL.toLowerCase() ? [] : [OWNER_EMAIL], replyTo: client.confirm.replyTo, fromName: client.confirm.brand,
+      subject: 'We got your request' + (first ? ', ' + first : ''), html: leadConfirmHtml(client.confirm, lead, first) }), 15000, 'lead confirmation')
+      .catch(e => console.error('[client-lead] confirmation failed', client.slug, e.message));
+  }
 });
 app.get('/api/client-leads', (req, res) => {
   if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
@@ -5544,10 +5554,31 @@ app.post('/api/sendgrid-events', async (req, res) => {
   if (batch.length) console.log('[sg-events]', batch.length, 'events,', changed, 'leads updated');
 });
 
+// Confirmation to the person who asked for a quote, sent from the landing pages' form. Only for clients with a confirm block.
+function leadConfirmHtml(c, lead, first) {
+  const x = lead.extra || {};
+  const what = lead.service ? esc(lead.service.toLowerCase()) : 'a quote';
+  const car = x.vehicle ? ' for your ' + esc(x.vehicle) : '';
+  const offer = x.offer ? '<p style="margin:18px 0 0;font-size:14px;color:#555">' + esc(x.offer) + '. Cannot be combined with other offers.</p>' : '';
+  return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1b2340;line-height:1.55">'
+    + '<div style="background:#1f2c78;color:#f8ba16;padding:18px 22px;font-weight:700;font-size:18px">' + esc(c.brand) + '</div>'
+    + '<div style="padding:22px">'
+    + '<p style="font-size:17px;margin:0 0 14px">Hi ' + esc(first || 'there') + ',</p>'
+    + '<p style="margin:0 0 14px">Thanks for reaching out. We got your request for ' + what + car + '.</p>'
+    + '<p style="margin:0 0 6px"><b>What happens next</b></p>'
+    + '<ol style="margin:0 0 14px;padding-left:20px"><li>' + esc(c.caller) + ' will call you from <b>' + esc(c.phone) + '</b>.</li><li>We quote your exact car and set a date that works for you.</li><li>You drop it off at our Alpharetta shop.</li></ol>'
+    + '<div style="background:#f1f4ff;border-radius:8px;padding:12px 14px;margin:0 0 14px">Save <b>' + esc(c.phone) + '</b> in your phone so you know it is us. We call ' + esc(c.hours) + '.</div>'
+    + '<p style="margin:0 0 4px">Need something sooner? Call us at ' + esc(c.phone) + ' or just reply to this email.</p>'
+    + offer
+    + '<p style="margin:22px 0 0;font-size:13px;color:#666">' + esc(c.brand) + '<br>' + esc(c.address) + '</p>'
+    + '</div></div>';
+}
+
 // Client lead emails come from the owner. If that sender is ever refused, fall back to the default
 // sender so a lead alert is never silently lost.
-async function sendLeadMail(msg) {
-  try { await sgMail.send({ ...msg, from: { email: OWNER_EMAIL, name: 'Zac - Open Heart Media' } }); }
+async function sendLeadMail(msg0) {
+  const { fromName, ...msg } = msg0;
+  try { await sgMail.send({ ...msg, from: { email: OWNER_EMAIL, name: fromName || 'Zac - Open Heart Media' } }); }
   catch (e) {
     console.error('[client-lead] owner sender refused, using default -', e.message);
     await sgMail.send({ ...msg, from: { email: process.env.SENDGRID_FROM_EMAIL, name: process.env.SENDGRID_FROM_NAME } });
