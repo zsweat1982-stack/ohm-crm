@@ -1,0 +1,118 @@
+{
+ "month": "2026-12",
+ "source": "Adrienne Alexander email Dec 9, 2026 (EOY Social Media Posts) plus FY27 End of Year Social Media doc. EOY posts pinned to client dates; talking head reels that collided moved to Jan 5 and Jan 7. Weeks of Dec 14 and earlier are already released; rows kept for the record.",
+ "clients": {
+  "cisga": [
+   {
+    "date": "2026-12-14",
+    "type": "Reel",
+    "topic": "Many voices talking head",
+    "flag": false
+   },
+   {
+    "date": "2026-12-16",
+    "type": "Reel",
+    "topic": "Leslie Miles talking head",
+    "flag": false
+   },
+   {
+    "date": "2026-12-17",
+    "type": "Graphic",
+    "topic": "EOY Post 2: Give the gift of confidence. Client copy, graphic and video with give end card, link in bio",
+    "flag": false
+   },
+   {
+    "date": "2026-12-18",
+    "type": "Carousel",
+    "topic": "Weekly carousel (as in the released pack)",
+    "flag": false
+   },
+   {
+    "date": "2026-12-21",
+    "type": "Reel",
+    "topic": "Many voices talking head: message to a child",
+    "flag": false
+   },
+   {
+    "date": "2026-12-22",
+    "type": "Graphic",
+    "topic": "EOY Post 3: Give the gift of possibility. Client copy, graphic and video with give end card, link in bio",
+    "flag": false
+   },
+   {
+    "date": "2026-12-23",
+    "type": "Reel",
+    "topic": "Summer Lewis talking head",
+    "flag": false
+   },
+   {
+    "date": "2026-12-25",
+    "type": "Graphic",
+    "topic": "Christmas Day thank-you card, no ask",
+    "flag": false
+   },
+   {
+    "date": "2026-12-28",
+    "type": "Graphic",
+    "topic": "EOY Post 4: First college acceptance. Client copy, graphic and video with give end card, link in bio",
+    "flag": false
+   },
+   {
+    "date": "2026-12-29",
+    "type": "Graphic",
+    "topic": "EOY Post 5: Gifts students carry with them. Client copy, graphic and video with give end card, link in bio",
+    "flag": false
+   },
+   {
+    "date": "2026-12-30",
+    "type": "Graphic",
+    "topic": "EOY Post 6: 10th Annual Adult Spelling Bee, Cobb/Marietta, March 5, 2027. Client copy, graphic and video, link in bio. Create team and sponsor links still pending from client",
+    "flag": false
+   },
+   {
+    "date": "2026-12-31",
+    "type": "Graphic",
+    "topic": "EOY Post 7: Only hours left. Client copy, graphic and video with give end card, link in bio",
+    "flag": false
+   },
+   {
+    "date": "2027-01-01",
+    "type": "Graphic",
+    "topic": "New Year's Day thank-you card to donors, volunteers and site coordinators, no ask",
+    "flag": false
+   },
+   {
+    "date": "2027-01-04",
+    "type": "Reel",
+    "topic": "Many voices talking head: What should every Georgian know",
+    "flag": false
+   },
+   {
+    "date": "2027-01-05",
+    "type": "Reel",
+    "topic": "Many voices talking head: three CIS Georgia team members tell their younger selves (moved from Dec 28)",
+    "flag": false
+   },
+   {
+    "date": "2027-01-06",
+    "type": "Reel",
+    "topic": "Dr. Tanya Smalls talking head: why investing in children matters",
+    "flag": false
+   },
+   {
+    "date": "2027-01-07",
+    "type": "Reel",
+    "topic": "Paula Goodman talking head: showing up should happen every day (moved from Dec 30)",
+    "flag": false
+   },
+   {
+    "date": "2027-01-08",
+    "type": "Reel",
+    "topic": "Inside a CISGA resource fair: staff and partners setting up tables",
+    "flag": false
+   }
+  ]
+ },
+ "keydates": [],
+ "guardrails": {}
+}
