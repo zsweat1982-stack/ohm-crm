@@ -2807,7 +2807,7 @@ app.post('/f/:key', (req, res) => {
       // Clients whose forms ask their own questions (e.g. Facebook lead forms sent in by Make): show every answer.
       + (client.emailAnswers ? Object.keys(extra).filter(k => extra[k] && !/^(vehicle|vehicle_type|vehicle_age|coverage|timing|offer|landing_page|form_id|ad_id|adset_id|campaign_id|lead_id|created_time|platform|is_organic)$/i.test(k))
           .map(k => '<br>' + esc(k.replace(/_/g, ' ').replace(/\?$/, '').replace(/^./, c => c.toUpperCase())) + ': ' + esc(extra[k])).join('') : '');
-  if (process.env.SENDGRID_API_KEY && NOTIFY.length) softStage(sendLeadMail({ to: NOTIFY, subject: `[OHM] ${subject}`, html }), 15000, 'client lead alert').catch(() => {});
+  if (process.env.SENDGRID_API_KEY && NOTIFY.length) softStage(sendLeadMail({ to: uniqEmails([...NOTIFY, ...LEAD_CC]), subject: `[OHM] ${subject}`, html }), 15000, 'client lead alert').catch(() => {});
   // The client's own team gets the same lead details, only for clients with a notify list.
   const isTest = isTestLeadStrict(lead);
   if (client.notify && !isTest) softStage(alertClient(client.notify, subject, html), 15000, 'client lead notify')
@@ -3523,8 +3523,14 @@ const NOTIFY = (NOTIFY_SOLO ? OWNER_EMAIL : (process.env.NOTIFY_EMAILS || NOTIFY
 // completed audit) and has to include whoever is actually selling: Michelle sends every one of
 // these emails and hosts the discovery call, so a booking landing only in Zac's inbox is a lead
 // waiting on a forward.
-const SALES = (process.env.SALES_EMAILS || `${OWNER_EMAIL},michelle@openheartmediaco.com`)
+// LEAD_CC gets every lead: client lead alerts and OHM's own bookings and audits. Ariel is on it so she
+// receives them automatically the way the owner does. It is added on top of SALES_EMAILS so a value set
+// in the host's environment can never drop her. It is deliberately NOT part of NOTIFY (system alarms).
+const LEAD_CC = (process.env.LEAD_CC_EMAILS || 'ariel@openheartmediaco.com')
   .split(',').map(s => s.trim()).filter(Boolean);
+const uniqEmails = list => [...new Set(list.map(e => e.toLowerCase()))];
+const SALES = uniqEmails([...(process.env.SALES_EMAILS || `${OWNER_EMAIL},michelle@openheartmediaco.com`)
+  .split(',').map(s => s.trim()).filter(Boolean), ...LEAD_CC]);
 console.log('[notify] alarms ->', NOTIFY.join(', '), '| sales ->', SALES.join(', '));
 console.log(NOTIFY_SOLO
   ? `[notify] solo mode: internal notifications go to ${NOTIFY.join(', ')} only. Set NOTIFY_SOLO=false to notify the whole team.`
