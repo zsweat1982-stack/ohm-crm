@@ -2693,7 +2693,7 @@ app.post('/api/admin/users/:id/pipeline', (req, res) => {
 // Separate from the cold-outreach prospects list on purpose: these are the clients' own leads.
 const CLIENT_LEADS_FILE = path.join(DATA_DIR, 'client_leads.json');
 const CLIENT_KEYS = {
-  '3a41df33b14ce740a8c09819': { slug: 'vnphc', name: 'Visiting Nurse Private Home Care', notify: ['brittany@visitingnursephc.com', 'katie@visitingnursephc.com'] },
+  '3a41df33b14ce740a8c09819': { slug: 'vnphc', name: 'Visiting Nurse Private Home Care', notify: ['brittany@visitingnursephc.com', 'katie@visitingnursephc.com'], emailAnswers: true },
   'ed5524304f917640f2edf85f': { slug: 'sun-and-shield', name: 'Sun and Shield', notify: ['steven@shieldfilms.com', 'neal@shieldfilms.com'],
     confirm: { brand: 'Sun and Shield Automotive Appearance Protection', phone: '(678) 392-4700', address: '5735 N. Commerce Ct, Suite G, Alpharetta, GA 30004', hours: 'Monday to Friday, 8:30 AM to 5:30 PM', caller: 'Steven or Neal', replyTo: 'steven@shieldfilms.com' } },
   '0f731c16d0db2de5d971910b': { slug: 'ifab', name: 'iFab' },
@@ -2750,7 +2750,7 @@ app.post('/f/:key', (req, res) => {
       : typeof v === 'object' ? (('first' in v || 'last' in v) ? [v.first, v.last].filter(Boolean).join(' ') : 'value' in v ? flat(v.value) : Object.values(v).map(flat).filter(Boolean).join(', ')) : String(v);
     const add = {}, used = [];
     for (const k of Object.keys(b)) {
-      const kl = k.toLowerCase().trim(), v = flat(b[k]).trim();
+      const kl = k.toLowerCase().replace(/_/g, ' ').trim(), v = flat(b[k]).trim();
       const to = FS_IDS[k] || (/^e-?mail/.test(kl) ? 'email' : /^(phone|mobile|tel)/.test(kl) ? 'phone' : /^(full |your )?name$/.test(kl) ? 'name' : /^first/.test(kl) ? 'first_name' : /^last/.test(kl) ? 'last_name'
         : /^(zip|postal)/.test(kl) ? 'zip' : /^(message|comments?|notes|project details)/.test(kl) ? 'message' : /^services?( |$)/.test(kl) ? 'service' : '');
       if (!to || k === to) continue;
@@ -2803,7 +2803,10 @@ app.post('/f/:key', (req, res) => {
   const html = '<b>' + esc(name) + '</b><br>Phone: ' + esc(phone || 'not given') + '<br>Email: ' + esc(email || 'not given') + (lead.address ? '<br>' + esc(lead.address) : '') + (lead.zip ? ' ' + esc(lead.zip) : '')
       + (extra.vehicle ? '<br>Vehicle: ' + esc(extra.vehicle) : '') + (extra.vehicle_type ? '<br>Car type: ' + esc(extra.vehicle_type) : '') + (extra.vehicle_age ? '<br>Car age: ' + esc(extra.vehicle_age) : '') + (extra.coverage ? '<br>Coverage: ' + esc(extra.coverage) : '') + (extra.timing ? '<br>Timing: ' + esc(extra.timing) : '') + (lead.service ? '<br>Service: ' + esc(lead.service) : '') + (extra.offer ? '<br>Offer: ' + esc(extra.offer) : '')
       + '<br>Source: ' + esc(source) + (lead.utm_campaign ? ' (' + esc(lead.utm_campaign) + (lead.utm_content ? ' / ' + esc(lead.utm_content) : '') + ')' : '')
-      + (lead.page ? '<br>Page: ' + esc(String(lead.page).split('?')[0]) : '') + (lead.message ? '<br>Message: ' + esc(lead.message) : '');
+      + (lead.page ? '<br>Page: ' + esc(String(lead.page).split('?')[0]) : '') + (lead.message ? '<br>Message: ' + esc(lead.message) : '')
+      // Clients whose forms ask their own questions (e.g. Facebook lead forms sent in by Make): show every answer.
+      + (client.emailAnswers ? Object.keys(extra).filter(k => extra[k] && !/^(vehicle|vehicle_type|vehicle_age|coverage|timing|offer|landing_page|form_id|ad_id|adset_id|campaign_id|lead_id|created_time|platform|is_organic)$/i.test(k))
+          .map(k => '<br>' + esc(k.replace(/_/g, ' ').replace(/\?$/, '').replace(/^./, c => c.toUpperCase())) + ': ' + esc(extra[k])).join('') : '');
   if (process.env.SENDGRID_API_KEY && NOTIFY.length) softStage(sendLeadMail({ to: NOTIFY, subject: `[OHM] ${subject}`, html }), 15000, 'client lead alert').catch(() => {});
   // The client's own team gets the same lead details, only for clients with a notify list.
   const isTest = isTestLeadStrict(lead);
