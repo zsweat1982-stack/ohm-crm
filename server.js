@@ -5706,8 +5706,8 @@ app.post('/api/audit', async (req, res) => {
 // and the second click happens in a mail client we do not control. It also goes through sendMail
 // like everything else, so the CAN-SPAM footer, the unsubscribe link and the address check are
 // applied here exactly as they are on a cold send. There is deliberately no second path.
-const GUIDE_PDF = path.join(__dirname, 'public', 'guide', 'rank-higher-without-us.pdf');
-const GUIDE_URL = `${PUBLIC_URL}/guide/rank-higher-without-us.pdf`;
+const GUIDE_PDF = path.join(__dirname, 'public', 'guide', 'why-nobody-can-find-you.pdf');
+const GUIDE_URL = `${PUBLIC_URL}/guide/why-nobody-can-find-you.pdf`;
 const SUB_RATE_MAX = Number(process.env.SUBSCRIBE_RATE_MAX || 4);
 const subHits = new Map();
 function subscribeRateLimited(ip) {
@@ -5731,7 +5731,7 @@ Your guide is attached.
 If the attachment does not come through, you can download it here:
 ${GUIDE_URL}
 
-Start with chapter one. It is about your website, and every other layer sits on top of it.
+Start with layer one. It is about your website, and every other layer sits on top of it. Run the checks with your phone in your hand and total your score at the back.
 
 If you want it ran for you instead, just reply. This comes straight to us.
 
@@ -5956,11 +5956,11 @@ app.post('/api/subscribe', async (req, res) => {
 
   try {
     const pdf = fs.readFileSync(GUIDE_PDF);
-    await sendMail(row, 'Your copy of Rank Higher Without Us', guideEmail(first), {
+    await sendMail(row, 'Your copy of Why Nobody Can Find You', guideEmail(first), {
       kind: 'guide',
       attachments: [{
         content: pdf.toString('base64'),
-        filename: 'Rank-Higher-Without-Us.pdf',
+        filename: 'Why-Nobody-Can-Find-You.pdf',
         type: 'application/pdf',
         disposition: 'attachment',
       }],
