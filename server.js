@@ -7935,11 +7935,12 @@ try { weeklyReviewTasks(); } catch (e) { console.error('[review] cleanup failed'
 // Runs once; the marker file keeps it from running again on later restarts.
 try {
   const mf = path.join(DATA_DIR, 'one_time_done.json'), marks = readJson(mf, {});
-  if (!marks.close_copy_before_2026_12_14) {
+  if (!marks.close_copy_and_zac_late_2026_12_14) {
     const all = loadTasks(); let n = 0;
-    for (const t of all) if (t.lane === 'copy' && t.status !== 'done' && t.due && t.due < '2026-12-14') { t.status = 'done'; t.closed_at = new Date().toISOString(); t.closed_by = 'bulk'; t.auto = 'Closed in bulk by Zac, Dec 14 2026'; n++; }
+    const zu = userByEmail('zac@openheartmediaco.com');
+    for (const t of all) if (t.status !== 'done' && t.due && t.due < '2026-12-14' && (t.lane === 'copy' || (zu && t.owner === zu.id))) { t.status = 'done'; t.closed_at = new Date().toISOString(); t.closed_by = 'bulk'; t.auto = 'Closed in bulk by Zac, Dec 14 2026'; n++; }
     if (n) saveTasks(all);
-    marks.close_copy_before_2026_12_14 = { at: new Date().toISOString(), closed: n }; fs.writeFileSync(mf, JSON.stringify(marks, null, 2));
+    marks.close_copy_and_zac_late_2026_12_14 = { at: new Date().toISOString(), closed: n }; fs.writeFileSync(mf, JSON.stringify(marks, null, 2));
     console.log('[bulk] closed', n, 'copy and scheduling tasks due before 2026-12-14');
   }
 } catch (e) { console.error('[bulk] failed', e.message); }
