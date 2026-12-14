@@ -2830,18 +2830,43 @@ app.post('/f/:key', (req, res) => {
       .catch(e => console.error('[client-lead] confirmation failed', client.slug, e.message));
   }
 });
+// Monthly view (Dec 2026): the Conversions page shows one calendar month at a time (Eastern time), the current month by default.
+// Nothing is deleted when a month ends: older months stay in the bank and are opened from the Past months list, so the
+// 1st of every month starts the page over with no cron job. ?month=YYYY-MM picks a past month.
+const ET_ZONE = 'America/New_York';
+function monthKeyET(iso) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: ET_ZONE, year: 'numeric', month: '2-digit' }).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  return p.year + '-' + p.month;
+}
+function monthBoundsET(key) {   // [startIso, endIso) for YYYY-MM in Eastern time
+  const [y, m] = key.split('-').map(Number), ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1, pad = n => String(n).padStart(2, '0');
+  return [wallToIso(y + '-' + pad(m) + '-01 00:00', ET_ZONE), wallToIso(ny + '-' + pad(nm) + '-01 00:00', ET_ZONE)];
+}
+function monthLabelET(key) { const [y, m] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }); }
 app.get('/api/client-leads', (req, res) => {
   if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
-  const all = loadClientLeads().filter(l => !HIDDEN_ON_CONVERSIONS.has(l.client)), by = {};
+  const everything = loadClientLeads().filter(l => !HIDDEN_ON_CONVERSIONS.has(l.client));
+  const curKey = monthKeyET(new Date().toISOString());
+  const wantMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month || '') ? String(req.query.month) : curKey;
+  const [m0, m1] = monthBoundsET(wantMonth);
+  const all = everything.filter(l => l.at >= m0 && l.at < m1), by = {};
   for (const k of Object.values(CLIENT_KEYS)) { if (HIDDEN_ON_CONVERSIONS.has(k.slug)) continue; by[k.slug] = { slug: k.slug, name: k.name, count: 0, last: '' }; }
   for (const l of all) { const c = by[l.client]; if (!c) continue; c.count++; if (l.kind === 'call') c.calls = (c.calls || 0) + 1; else c.forms = (c.forms || 0) + 1; if (l.at > c.last) c.last = l.at; }
-  // ?client=<slug>&kind=form|call&from=YYYY-MM-DD&to=YYYY-MM-DD (dates inclusive, ET)
+  // Every month that has leads, newest first, with forms/calls per client, for the Past months list.
+  const months = {};
+  for (const l of everything) {
+    if (!l.at) continue; const k = monthKeyET(l.at), mo = months[k] || (months[k] = { key: k, label: monthLabelET(k), forms: 0, calls: 0, clients: {} });
+    const c = mo.clients[l.client] || (mo.clients[l.client] = { forms: 0, calls: 0 }); if (l.kind === 'call') { mo.calls++; c.calls++; } else { mo.forms++; c.forms++; }
+  }
+  months[curKey] = months[curKey] || { key: curKey, label: monthLabelET(curKey), forms: 0, calls: 0, clients: {} };
+  // ?client=<slug>&kind=form|call&from=YYYY-MM-DD&to=YYYY-MM-DD (dates inclusive, ET), always inside the month shown
   const want = String(req.query.client || ''), kind = String(req.query.kind || '');
-  const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? wallToIso(req.query.from + ' 00:00', 'America/New_York') : '';
-  const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? new Date(Date.parse(wallToIso(req.query.to + ' 00:00', 'America/New_York')) + 864e5).toISOString() : '';
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? wallToIso(req.query.from + ' 00:00', ET_ZONE) : '';
+  const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? new Date(Date.parse(wallToIso(req.query.to + ' 00:00', ET_ZONE)) + 864e5).toISOString() : '';
   const match = all.filter(l => (!want || l.client === want) && (!from || l.at >= from) && (!to || l.at < to));
   const leads = match.filter(l => !kind || (kind === 'call' ? l.kind === 'call' : l.kind !== 'call')).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 500).map(l => Object.assign({}, l, { is_test: isTestLeadStrict(l) }));
-  res.json({ clients: Object.values(by), leads, tests: all.filter(isTestLeadStrict).length, summary: leadSummary(match) });
+  res.json({ month: wantMonth, month_label: monthLabelET(wantMonth), current_month: curKey, months: Object.values(months).sort((a, b) => b.key < a.key ? -1 : 1),
+    clients: Object.values(by), leads, tests: everything.filter(isTestLeadStrict).length, summary: leadSummary(match) });
 });
 // Delete every TEST lead in one go (names marked TEST, ZZ... or "(delete)"). Real leads are never touched.
 app.post('/api/client-leads/delete-all-test', (req, res) => {
