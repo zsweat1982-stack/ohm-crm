@@ -2728,6 +2728,15 @@ app.post('/f/:key', (req, res) => {
   // Flatten those into the plain field names the rest of this handler reads.
   try {
     if (b && typeof b.data === 'object' && b.data) b = Object.assign({}, b.data, b);
+    // Facebook lead forms (sent in by Make): field_data is [{ name, value }] or Facebook's own [{ name, values: [...] }].
+    // Spread each answer onto the body so full_name / phone_number / zip_code and the form's questions are read below.
+    let fd = b && b.field_data;
+    if (typeof fd === 'string') { try { fd = JSON.parse(fd); } catch (_) { fd = null; } }
+    if (Array.isArray(fd)) {
+      const add = {};
+      for (const f of fd) { if (!f || !f.name) continue; const v = Array.isArray(f.values) ? f.values.join(', ') : f.value; if (v != null && v !== '' && b[f.name] == null) add[String(f.name).slice(0, 80)] = String(v); }
+      b = Object.assign({}, b, add); delete b.field_data;
+    }
     const c = b.contact && typeof b.contact === 'object' ? b.contact : null;
     if (c) {
       const nm = c.name && typeof c.name === 'object' ? c.name : {};
