@@ -5343,6 +5343,11 @@ app.post('/api/hq/winners/:slug', (req, res) => {
 });
 // Every Monday each ads owner gets one "what worked last week" check per client.
 function weeklyReviewTasks() {
+  // Dec 14 2026: Zac turned the Monday "What worked last week / Mark any winners" check off for everybody. No new ones are made,
+  // and the open ones already sitting in people's lists are removed. Delete this function's early return to bring it back.
+  const before = loadTasks(), keep = before.filter(t => !(t.created_by === 'review' && t.status === 'open'));
+  if (keep.length !== before.length) { saveTasks(keep); console.log('[review] removed', before.length - keep.length, 'open what-worked tasks'); }
+  return;
   const cur = mondayOf(etNow()), tasks = loadTasks(); let n = 0;
   for (const c of loadClients().filter(x => ['active', 'seasonal'].includes(x.status))) {
     if (tasks.some(t => t.source && t.source.type === 'review' && t.source.slug === c.slug && t.source.week === cur)) continue;
@@ -7925,4 +7930,5 @@ app.use((err, req, res, next) => {
   const msg = err && err.type === 'entity.parse.failed' ? 'That request was not valid JSON.' : err && err.type === 'entity.too.large' ? 'That upload is too large.' : status >= 500 ? 'Something went wrong on our side. Try again.' : String(err && err.message || 'Bad request');
   res.status(status).json({ error: msg });
 });
+try { weeklyReviewTasks(); } catch (e) { console.error('[review] cleanup failed', e.message); }
 app.listen(PORT, () => console.log(`OHM Outreach dashboard on http://localhost:${PORT}`));
