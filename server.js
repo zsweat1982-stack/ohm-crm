@@ -2862,6 +2862,28 @@ app.post('/api/client-leads/:id/delete-test', (req, res) => {
   if (!isTest) return res.status(403).json({ error: 'Only test leads can be deleted here.' });
   all.splice(i, 1); saveClientLeads(all); console.log('[client-lead] deleted test lead', l.id); res.json({ ok: true });
 });
+// Admin backfill: add leads the client already has (e.g. Facebook leads from before the Make hookup) with their
+// real submit time. Never emails anyone. Skips a lead already in the bank for that client (same phone or email).
+app.post('/api/client-leads/import', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const b = req.body || {}, client = Object.values(CLIENT_KEYS).find(k => k.slug === b.client);
+  if (!client || !Array.isArray(b.leads)) return res.status(400).json({ error: 'client and leads[] required' });
+  const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n), all = loadClientLeads(), out = [];
+  for (const x of b.leads.slice(0, 50)) {
+    const at = Date.parse(x.at); if (isNaN(at)) { out.push({ name: x.name, error: 'bad at' }); continue; }
+    const phone = clip(x.phone, 40), email = clip(x.email, 254).toLowerCase();
+    const dup = all.find(l => l.client === client.slug && ((phone && l.phone === phone) || (email && l.email === email)));
+    if (dup) { out.push({ name: x.name, skipped: 'already in bank', id: dup.id }); continue; }
+    const extra = {}; for (const [k, v] of Object.entries(x.extra || {})) if (Object.keys(extra).length < 12) extra[clip(k, 40)] = clip(v, 300);
+    const lead = { id: 'CL' + at.toString(36).toUpperCase() + crypto.randomBytes(2).toString('hex').toUpperCase(), kind: 'form', client: client.slug, at: new Date(at).toISOString(),
+      name: clip(x.name, 160), phone, email, address: '', zip: clip(x.zip, 12), service: clip(x.service, 120), message: clip(x.message, 1000), form: clip(x.form, 120), page: '',
+      source: clip(x.source, 40) || 'direct', gclid: '', click_type: '', fbclid: '', utm_source: clip(x.utm_source, 200), utm_medium: '', utm_campaign: clip(x.utm_campaign, 200), utm_content: clip(x.utm_content, 200), utm_term: '',
+      consent: '', extra, stage: ['new', 'contacted', 'quoted', 'booked', 'lost'].includes(x.stage) ? x.stage : 'new', value: '', repeat: false, imported: true, note: clip(x.note, 500) };
+    all.push(lead); out.push({ name: lead.name, id: lead.id, at: lead.at });
+  }
+  saveClientLeads(all); console.log('[client-lead] imported', out.filter(o => o.id && !o.skipped).length, 'for', client.slug, '(no emails)');
+  res.json({ ok: true, results: out });
+});
 app.post('/api/client-leads/:id/outcome', (req, res) => {
   if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
   const all = loadClientLeads(), l = all.find(x => x.id === req.params.id); if (!l) return res.status(404).json({ error: 'Not found.' });
