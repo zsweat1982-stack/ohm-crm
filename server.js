@@ -7931,4 +7931,16 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: msg });
 });
 try { weeklyReviewTasks(); } catch (e) { console.error('[review] cleanup failed', e.message); }
+// One-time (Dec 14 2026, Zac): close every open Copy and scheduling task (Valeria's lane: captions and scheduling) due before Monday Dec 14.
+// Runs once; the marker file keeps it from running again on later restarts.
+try {
+  const mf = path.join(DATA_DIR, 'one_time_done.json'), marks = readJson(mf, {});
+  if (!marks.close_copy_before_2026_12_14) {
+    const all = loadTasks(); let n = 0;
+    for (const t of all) if (t.lane === 'copy' && t.status !== 'done' && t.due && t.due < '2026-12-14') { t.status = 'done'; t.closed_at = new Date().toISOString(); t.closed_by = 'bulk'; t.auto = 'Closed in bulk by Zac, Dec 14 2026'; n++; }
+    if (n) saveTasks(all);
+    marks.close_copy_before_2026_12_14 = { at: new Date().toISOString(), closed: n }; fs.writeFileSync(mf, JSON.stringify(marks, null, 2));
+    console.log('[bulk] closed', n, 'copy and scheduling tasks due before 2026-12-14');
+  }
+} catch (e) { console.error('[bulk] failed', e.message); }
 app.listen(PORT, () => console.log(`OHM Outreach dashboard on http://localhost:${PORT}`));
