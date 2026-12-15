@@ -412,7 +412,7 @@ var state = {};
 var cur = 0;
 var submitted = false;
 
-function load(){ try{ var s = localStorage.getItem(KEY); if(s){ var o=JSON.parse(s); state=o.a||{}; cur=Math.min(o.c||0,SECTIONS.length-1); submitted=!!o.s; } }catch(e){} }
+function load(){ try{ var s = localStorage.getItem(KEY); if(s){ var o=JSON.parse(s); if(o.s){ localStorage.removeItem(KEY); return; } state=o.a||{}; cur=Math.min(o.c||0,SECTIONS.length-1); } }catch(e){} }
 var saveTimer;
 function save(){
   clearTimeout(saveTimer);
@@ -543,7 +543,7 @@ function go(i){
 function neighbor(dir){ var i=cur+dir; while(i>=0&&i<SECTIONS.length&&!visible(SECTIONS[i])) i+=dir; return i; }
 
 function render(){
-  var card=document.getElementById("card"); card.innerHTML=""; uid=0;
+  var card=document.getElementById("card"); card.innerHTML=""; card.className="card"; uid=0;
   if(submitted){ renderDone(card); renderSteps(); return; }
   var s=SECTIONS[cur];
   document.getElementById("hero").hidden = cur>0;
@@ -635,7 +635,7 @@ function submit(btn,msg){
     services:(state.services||[]).join(", "),submitted_at:new Date().toISOString(),
     summary:summary,answers:answers};
   fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
-    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); submitted=true; save(); render(); window.scrollTo({top:0}); })
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); submitted=true; clearTimeout(saveTimer); try{localStorage.removeItem(KEY);}catch(e){} render(); window.scrollTo({top:0}); })
     .catch(function(e){
       btn.disabled=false; btn.textContent="Try sending again";
       msg.innerHTML=""; msg.appendChild(h("div",{class:"note warn",role:"alert"},
@@ -650,6 +650,13 @@ function renderDone(card){
   var ul=h("ul"); ["We read your answers and study your website, Google profile and competitors.","We send you account invitations to approve one at a time. You will never be asked for a password.","We confirm your 2 hour kickoff call and bring a short plan based on what you told us."].forEach(function(t){ul.appendChild(h("li",{text:t}));});
   card.appendChild(ul);
   card.appendChild(h("p",{class:"saved",text:"You can close this page."}));
+  card.appendChild(h("button",{type:"button",class:"btn",text:"Start a new form",onclick:startNew}));
+}
+function startNew(){
+  clearTimeout(saveTimer); try{localStorage.removeItem(KEY);}catch(e){}
+  state={}; cur=0; submitted=false;
+  if(PRESET_NAME) state.business_name=PRESET_NAME;
+  render(); window.scrollTo({top:0});
 }
 
 // ---------- Boot ----------
