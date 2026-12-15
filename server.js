@@ -6312,6 +6312,8 @@ const BC_PROJECTS_FILE = path.join(DATA_DIR, 'basecamp_projects.json');
 const CRM_URL = (process.env.CRM_URL || 'https://app.openheartmediaco.com').replace(/\/$/, '');
 const BC_UA = 'OHM CRM (zac@openheartmediaco.com)';
 const BC_TEAM = { zac: 44772906, griffin: 44733453, ariel: 46843205, frank: 44842358 };
+// Everyone on the OHM team gets added to every new client project (BC_TEAM above is only for who gets assigned tasks).
+const BC_ALL_TEAM = [44772906, 44733453, 46843205, 44842358, 44849706, 44849707, 45488552, 46500170, 49242407, 52097049, 53460428]; // Zac, Griffin, Ariel, Frank, Brad, Michelle, Hiroshi, Mafer, Valeria, Tristen, Lisa
 function readJson(f, d) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } }
 async function bcToken() {
   const t = readJson(BC_TOKEN_FILE, null);
@@ -6379,7 +6381,7 @@ async function provisionBasecamp(row) {
   const proj = await bc('POST', '/projects.json', { name: row.business, description: `Client onboarding submitted ${row.at.slice(0, 10)}. Contact: ${row.contact_name || ''} ${row.email}` });
   const dock = Object.fromEntries((proj.dock || []).map(d => [d.name, d.id]));
   const B = proj.id;
-  try { await bc('PUT', `/projects/${B}/people/users.json`, { grant: Object.values(BC_TEAM) }); } catch (e) { console.error('[basecamp] grant failed -', e.message); }
+  try { await bc('PUT', `/projects/${B}/people/users.json`, { grant: [...new Set([...BC_ALL_TEAM, ...Object.values(BC_TEAM)])] }); } catch (e) { console.error('[basecamp] grant failed -', e.message); }
   if (dock.vault) for (const t of BC_FOLDERS) { try { await bc('POST', `/buckets/${B}/vaults/${dock.vault}/vaults.json`, { title: t }); } catch (e) { console.error('[basecamp] folder', t, e.message); } }
   if (dock.todoset) {
     const list = await bc('POST', `/buckets/${B}/todosets/${dock.todoset}/todolists.json`, { name: 'Launch gate (all 12 before going live)', description: 'Nothing goes live until every item here is closed.' });
