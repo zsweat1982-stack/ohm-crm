@@ -63,3 +63,14 @@ OBSERVED (Nov 9): SoftSpace and ExpoMarketing run static photos of finished exhi
 ## Gaps (stated plainly)
 - Reddit links: the Nov 8 pull's thread URLs were not saved; 5 quotes need a search to recover the link. A Nov 9 re-scrape was not useful.
 - No local Atlanta scenic or themed-fabrication competitor with active Meta ads was found in 3 Ad Library searches.
+
+## (f) Headline research: what people ask on Google (Dec 18, 2026)
+
+Apify google-search-scraper, US, 6 queries. People Also Ask questions (OBSERVED, no volumes; Google returned no PAA for two queries):
+- Props and letters: "Who makes custom event props in Atlanta?", "How to make large props?", "What are large props?", "How to create giant letters?", "How to make a giant sign?", "How can I make my own marquee letters?", "How much does it cost to make a custom sign?"
+- Scenic: "What is scenic fabrication?"
+- Rock and water: "How much does a rock waterfall cost?", "How much does it cost to build a backyard waterfall?", "How much do pondless waterfalls cost?"
+- Trade show: related searches add "price" and "cost" to "custom trade show exhibit fabrication Atlanta."
+- Related searches for giant letters: "giant letters for events", "large 3D letters for events", "custom giant 3d letters for events near me / cheap".
+Read: cost is the most common question in every lane. Nobody asks "who builds giant statues" or "who builds letters this big." Local "who makes ... in Atlanta" is a real question. Pricing claims still need owner approval, so lines about cost promise a conversation, not a number ("Send us the concept. We will tell you what it takes." is iFab's own Dec 3 line).
+Headlines chosen: "Who makes custom event props in Atlanta?" (S1) and "How much does a custom statue cost?" (S2). "Real rock or shotcrete?" stays as the proven own-data question (1,327 views) but is not a search.
