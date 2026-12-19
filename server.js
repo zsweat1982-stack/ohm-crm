@@ -2698,6 +2698,7 @@ const CLIENT_KEYS = {
     confirm: { brand: 'Sun and Shield Automotive Appearance Protection', phone: '(678) 392-4700', address: '5735 N. Commerce Ct, Suite G, Alpharetta, GA 30004', hours: 'Monday to Friday, 8:30 AM to 5:30 PM', caller: 'Steven or Neal', replyTo: 'steven@shieldfilms.com' } },
   '0f731c16d0db2de5d971910b': { slug: 'ifab', name: 'iFab' },
   'd06993d92974f4de052eae18': { slug: 'abls', name: "America's Best Lighting" },
+  '97018c634298fa9ded5ef17f': { slug: 'blueglove', name: 'BlueGlove Primary Care', notify: ['jiexi@bluegloveprimarycare.com', 'ariel@openheartmediaco.com'], emailAnswers: true },
   '07b4fd1491f226dc9df8f421': { slug: 'ohm', name: 'Open Heart Media' },
 };
 function loadClientLeads() { try { return JSON.parse(fs.readFileSync(CLIENT_LEADS_FILE, 'utf8')); } catch { return []; } }
