@@ -239,7 +239,7 @@
       (!d.connected ? '<div class="banner">' + ico('alert') + '<div>Basecamp is not connected, so only CRM tasks show. <a class="lnk" href="/api/basecamp/connect">Connect</a></div></div>' : '') +
       '<div class="panel">' + (rows.length ? rows.map(function (x) {
         var mine = me && (x.ownerId === me.id), canClose = x.k === 'crm' && (mine || (me && me.role === 'admin'));
-        var link = x.k === 'bc' ? '<a href="' + e(x.url) + '" target="_blank" rel="noopener">' + e(x.title) + '</a>' : (x.src && x.src.type === 'email' && x.src.mailbox === (me && me.id) ? '<a href="https://mail.google.com/mail/u/' + encodeURIComponent(me.email) + '/#inbox/' + e(x.src.thread) + '" target="_blank" rel="noopener">' + e(x.title) + '</a>' : '<span>' + e(x.title) + '</span>');
+        var link = x.k === 'bc' ? '<a href="' + e(x.url) + '" target="_blank" rel="noopener">' + e(x.title) + '</a>' : (x.src && x.src.type === 'email' ? '<a href="https://mail.google.com/mail/?authuser=' + encodeURIComponent(me && me.email || '') + (x.src.mailbox === (me && me.id) ? '#all/' + e(x.src.thread) : '#search/' + encodeURIComponent('from:' + (x.src.from || '') + ' subject:"' + (x.src.subject || '').replace(/"/g, '') + '"')) + '" target="_blank" rel="noopener">' + e(x.title) + '</a>' : '<span>' + e(x.title) + '</span>');
         return '<div class="td' + (x.done ? ' dn' : '') + '">' + (x.k === 'crm' ? '<button class="ckb ' + (x.done ? 'on' : '') + '" ' + (canClose ? 'onclick="hqTaskDone(\'' + e(x.id) + '\',' + (x.done ? 'false' : 'true') + ')"' : 'disabled') + ' aria-label="' + (x.done ? 'Reopen' : 'Mark done') + '">' + (x.done ? ico('check') : '') + '</button>' : '<span class="ck"></span>') +
           '<div style="min-width:0">' + link + '<div class="who">' + (x.src && x.src.type === 'email' ? '<span class="chip need" style="margin-right:6px">Email</span>' : '') + e(x.client) + (x.client ? ' · ' : '') + e(x.who || 'Unassigned') + (x.auto ? ' · ' + e(x.auto) : '') + '</div></div>' +
           '<span class="due ' + (x.overdue ? 'od' : '') + '">' + (x.due ? (x.overdue ? 'Late · ' : '') + e(dshort(x.due)) + (x.dueTime === '17:00' ? ', 5 PM' : '') : '') + '</span></div>';
@@ -319,13 +319,14 @@
       '<label>Website lead</label>' + sel('ed_web', c.website_owner) + '<label>Ads lead</label>' + sel('ed_ads', c.ads_owner) + '<label>Account manager</label>' + sel('ed_acc', c.account_owner) +
       '<label>Posting days</label><div class="chk">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) { return '<label class="cb"><input type="checkbox" id="ed_d' + d + '"' + ((c.cadence && c.cadence.days || []).indexOf(d) > -1 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div><label>Schedule note (mix, filming, extras)</label><input id="ed_cn" value="' + e((c.cadence && c.cadence.note) || '') + '">' +
       '<label>Their email addresses or domains (comma separated)</label><input id="ed_dom" value="' + e((c.domains || []).join(', ')) + '" placeholder="theirbusiness.com, owner@gmail.com">' +
+      '<label>Google Analytics 4 property ID (numbers only)</label><input id="ed_ga4" value="' + e(c.ga4_property || '') + '" placeholder="123456789"><label>Search Console site (https://site.com/ or sc-domain:site.com)</label><input id="ed_gsc" value="' + e(c.gsc_site || '') + '" placeholder="sc-domain:theirbusiness.com">' +
       '<label>Note</label><input id="ed_note" value="' + e(c.note || '') + '" placeholder="Anything the team should know">' +
       '<button class="btn2 red" style="margin-top:12px" onclick="hqSaveClient(\'' + e(c.slug) + '\')">Save</button></div></details>';
   }
   window.hqSaveClient = async function (slug) {
     var g = function (id) { return (document.getElementById(id) || {}).value || ''; };
     var svcs = SERV.filter(function (sv, i) { var b = document.getElementById('ed_s' + i); return b && b.checked; });
-    try { await api('/api/hq/client/' + slug, 'PUT', { kind: g('ed_kind'), status: g('ed_status'), services: svcs, website_owner: g('ed_web'), ads_owner: g('ed_ads'), account_owner: g('ed_acc'), note: g('ed_note'), cadence: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].filter(function (d) { var b = document.getElementById('ed_d' + d); return b && b.checked; }), note: g('ed_cn') }, domains: g('ed_dom').split(',').map(function (x) { return x.trim(); }).filter(Boolean) }); toast('Saved'); window.hqRefresh(); } catch (er) { toast(er.message); }
+    try { await api('/api/hq/client/' + slug, 'PUT', { kind: g('ed_kind'), status: g('ed_status'), services: svcs, website_owner: g('ed_web'), ads_owner: g('ed_ads'), account_owner: g('ed_acc'), ga4_property: g('ed_ga4'), gsc_site: g('ed_gsc'), note: g('ed_note'), cadence: { days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].filter(function (d) { var b = document.getElementById('ed_d' + d); return b && b.checked; }), note: g('ed_cn') }, domains: g('ed_dom').split(',').map(function (x) { return x.trim(); }).filter(Boolean) }); toast('Saved'); window.hqRefresh(); } catch (er) { toast(er.message); }
   };
 
   function onboarding() {
@@ -637,10 +638,10 @@
     var byC = {}; (m.matched || []).forEach(function (x) { (byC[x.client.slug] = byC[x.client.slug] || { n: x.client.name, items: [] }).items.push(x); });
     var blocks = Object.keys(byC).map(function (k) {
       return '<div class="panel" style="margin-bottom:14px"><h3>' + e(byC[k].n) + '<span class="ct">' + byC[k].items.length + '</span></h3>' + byC[k].items.map(function (x) {
-        return '<a class="mrow" href="https://mail.google.com/mail/u/' + encodeURIComponent(m.account || 0) + '/#inbox/' + e(x.thread) + '" target="_blank" rel="noopener"><i class="' + (x.unread ? 'un' : '') + '"></i><div><b>' + e(x.name) + '</b><span class="sj">' + e(x.subject) + '</span><span class="sn">' + e(x.snippet) + '</span></div><em>' + e(ago2(x.date)) + '</em></a>';
+        return '<a class="mrow" href="https://mail.google.com/mail/?authuser=' + encodeURIComponent(m.account || me.email) + '#all/' + e(x.thread) + '" target="_blank" rel="noopener"><i class="' + (x.unread ? 'un' : '') + '"></i><div><b>' + e(x.name) + '</b><span class="sj">' + e(x.subject) + '</span><span class="sn">' + e(x.snippet) + '</span></div><em>' + e(ago2(x.date)) + '</em></a>';
       }).join('') + '</div>';
     }).join('');
-    var teamBox = (m.team || []).length ? '<div class="panel" style="margin-bottom:14px"><h3>Team email<span class="ct">' + (m.team_unread || 0) + '</span></h3><p class="hint" style="margin-top:0">Internal email from @openheartmediaco.com. Kept apart from client mail and not counted in the client unread number.</p>' + m.team.slice(0, 10).map(function (x) { return '<a class="mrow" href="https://mail.google.com/mail/u/' + encodeURIComponent(m.account || 0) + '/#inbox/' + e(x.thread) + '" target="_blank" rel="noopener"><i class="' + (x.unread ? 'un' : '') + '"></i><div><b>' + e(x.name) + '</b><span class="sj">' + e(x.subject) + '</span></div></a>'; }).join('') + '</div>' : '';
+    var teamBox = (m.team || []).length ? '<div class="panel" style="margin-bottom:14px"><h3>Team email<span class="ct">' + (m.team_unread || 0) + '</span></h3><p class="hint" style="margin-top:0">Internal email from @openheartmediaco.com. Kept apart from client mail and not counted in the client unread number.</p>' + m.team.slice(0, 10).map(function (x) { return '<a class="mrow" href="https://mail.google.com/mail/?authuser=' + encodeURIComponent(m.account || me.email) + '#all/' + e(x.thread) + '" target="_blank" rel="noopener"><i class="' + (x.unread ? 'un' : '') + '"></i><div><b>' + e(x.name) + '</b><span class="sj">' + e(x.subject) + '</span></div></a>'; }).join('') + '</div>' : '';
     var clientsList = (HQ.data && HQ.data.clients || []).filter(function (c) { return c.status !== 'internal'; });
     var isAdmin = me.role === 'admin';
     var unm = (m.unmatched || []).length ? '<div class="panel"><h3>Who are these?</h3><p class="hint">Senders from your inbox that are not linked to a client yet. Link a company to a client and its email shows up above.</p>' + m.unmatched.map(function (u, i) {
@@ -663,10 +664,57 @@
   var DRIVE_ROOT = 'https://drive.google.com/drive/folders/1WD7bOn5UUWQ69L6ftSwRTHulK8i_TeiK';
   function tabsBar(c) {
     var t = function (k, l) { return '<button class="tb ' + ((HQ.ctab || 'overview') === k ? 'on' : '') + '" onclick="hqCTab(\'' + k + '\')">' + l + '</button>'; };
-    return '<div class="tabs" style="margin-top:4px">' + t('overview', 'Overview') + t('content', 'Content') + t('pack', 'Weekly pack') + t('copy', 'Copy') + t('brain', 'Brain') + t('formats', 'Formats') + t('look', 'Look') + t('guides', 'Guidelines') + '</div>';
+    return '<div class="tabs" style="margin-top:4px">' + t('overview', 'Overview') + t('content', 'Content') + t('pack', 'Weekly pack') + t('copy', 'Copy') + t('brain', 'Brain') + t('formats', 'Formats') + t('look', 'Look') + t('guides', 'Guidelines') + t('analytics', 'Analytics') + '</div>';
   }
   window.hqCTab = function (k) { HQ.ctab = k; show(navKey); };
-  function tabBody(c) { var t = HQ.ctab; return t === 'content' ? contentTab(c) : t === 'pack' ? packTab(c) : t === 'copy' ? copyTab(c) : t === 'brain' ? brainTab(c) : t === 'guides' ? guidesTab(c) : t === 'formats' ? formatsTab(c) : t === 'look' ? lookTab(c) : ''; }
+
+  // ---- Analytics tab: website traffic (GA4) and Google search (Search Console), saved in the CRM and refreshable here ----
+  function fmtN(n) { n = Number(n) || 0; return n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'K' : Math.round(n).toLocaleString('en-US'); }
+  function chg(cur, prev, lowerIsBetter) {
+    if (!prev) return '<span class="hint">no earlier data</span>';
+    var p = Math.round((cur - prev) / prev * 100), good = lowerIsBetter ? p <= 0 : p >= 0;
+    return '<span style="color:' + (p === 0 ? 'var(--mut)' : good ? 'var(--ok,#1f8a4c)' : 'var(--bad,#c0392b)') + ';font-weight:600">' + (p > 0 ? '+' : '') + p + '%</span> <span class="hint">vs the 28 days before</span>';
+  }
+  function bars(days, key, color) {
+    if (!days || !days.length) return '';
+    var max = Math.max.apply(null, days.map(function (d) { return d[key]; })) || 1, w = 100 / days.length;
+    return '<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:70px;display:block">' + days.map(function (d, i) { var hh = Math.max(0.6, d[key] / max * 28); return '<rect x="' + (i * w + w * 0.12).toFixed(2) + '" y="' + (30 - hh).toFixed(2) + '" width="' + (w * 0.76).toFixed(2) + '" height="' + hh.toFixed(2) + '" fill="' + color + '"><title>' + e(d.d) + ': ' + Math.round(d[key]) + '</title></rect>'; }).join('') + '</svg>';
+  }
+  function anStat(label, big, sub) { return '<div class="panel" style="padding:16px"><div class="hint" style="margin:0">' + e(label) + '</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em;margin:4px 0">' + big + '</div><div>' + sub + '</div></div>'; }
+  function analyticsTab(c) {
+    var a = (HQ.an || {})[c.slug], isAdmin = HQ.me && HQ.me.role === 'admin';
+    var head = '<div class="sec rise" style="margin-top:6px"><div><h3 style="font-size:24px">Analytics</h3><p>Website traffic and Google search, saved in the CRM.</p></div><button class="btn2 line" onclick="hqAnRefresh(\'' + e(c.slug) + '\')">' + ico('refresh') + 'Refresh now</button></div>';
+    if (!a) return head + '<div class="sk" style="height:140px"></div>';
+    if (a.error) return head + '<div class="banner">' + ico('alert') + '<div>' + e(a.error) + '</div></div>';
+    if (!a.ga4_property && !a.gsc_site) return head + '<div class="panel"><div class="empty">' + ico('link') + 'No analytics connected for ' + e(c.name) + ' yet.' + (isAdmin ? '<br>Open the editor on the Overview tab and add the Google Analytics property ID and the Search Console site.' : '<br>Ask an admin to add the Google Analytics property ID and Search Console site on the Overview tab.') + '</div></div>';
+    var d = a.data || {}, er = d.errors || {}, out = head;
+    ['ga4', 'gsc'].forEach(function (k) { if (er[k]) out += '<div class="banner">' + ico('alert') + '<div><b>' + (k === 'ga4' ? 'Website traffic' : 'Google search') + ':</b> ' + e(er[k]) + (/Open Mail/.test(er[k]) ? ' <a class="lnk" onclick="hqNav(\'hq:mail\')">Go to Mail</a>' : '') + '</div></div>'; });
+    if (!d.updated) return out + '<div class="panel"><div class="empty">' + ico('refresh') + 'Nothing saved yet. Press Refresh now.</div></div>';
+    out += '<p class="hint" style="margin:4px 0 14px">Last refreshed ' + e(new Date(d.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '. Refreshes by itself about once a day.</p>';
+    if (d.ga4) {
+      var t = d.ga4.totals;
+      out += '<h3 style="margin:14px 0 8px">Website traffic <span class="hint">last 28 days, Google Analytics</span></h3><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;display:grid">' +
+        anStat('Sessions', fmtN(t.cur.sessions), chg(t.cur.sessions, t.prev.sessions)) + anStat('Users', fmtN(t.cur.users), chg(t.cur.users, t.prev.users)) + anStat('Page views', fmtN(t.cur.views), chg(t.cur.views, t.prev.views)) + anStat('Key events (leads)', fmtN(t.cur.key), chg(t.cur.key, t.prev.key)) + '</div>' +
+        '<div class="panel" style="margin-top:12px"><h3>Sessions per day <span class="hint">last 90 days</span></h3>' + bars(d.ga4.days, 'sessions', 'var(--navy,#14213d)') + '</div>' +
+        '<div class="two" style="margin-top:12px"><div class="panel"><h3>Where visitors come from</h3>' + (d.ga4.channels.length ? d.ga4.channels.map(function (x) { return '<div class="kv"><span>' + e(x.name) + '</span><b>' + fmtN(x.sessions) + ' <span class="hint">' + fmtN(x.key) + ' key events</span></b></div>'; }).join('') : '<div class="empty">No data.</div>') + '</div>' +
+        '<div class="panel"><h3>Top pages</h3>' + (d.ga4.pages.length ? d.ga4.pages.map(function (x) { return '<div class="kv"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">' + e(x.path) + '</span><b>' + fmtN(x.views) + '</b></div>'; }).join('') : '<div class="empty">No data.</div>') + '</div></div>';
+    }
+    if (d.gsc) {
+      var g = d.gsc.totals;
+      out += '<h3 style="margin:22px 0 8px">Google search <span class="hint">last 28 days, Search Console</span></h3><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;display:grid">' +
+        anStat('Clicks', fmtN(g.cur.clicks), chg(g.cur.clicks, g.prev.clicks)) + anStat('Impressions', fmtN(g.cur.impressions), chg(g.cur.impressions, g.prev.impressions)) + anStat('Click rate', (g.cur.ctr * 100).toFixed(1) + '%', chg(g.cur.ctr, g.prev.ctr)) + anStat('Average position', g.cur.pos ? g.cur.pos.toFixed(1) : '-', chg(g.cur.pos, g.prev.pos, true)) + '</div>' +
+        '<div class="panel" style="margin-top:12px"><h3>Clicks per day <span class="hint">last 90 days</span></h3>' + bars(d.gsc.days, 'clicks', 'var(--red,#c8102e)') + '</div>' +
+        '<div class="two" style="margin-top:12px"><div class="panel"><h3>Top searches</h3>' + (d.gsc.queries.length ? d.gsc.queries.map(function (x) { return '<div class="kv"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">' + e(x.key) + '</span><b>' + fmtN(x.clicks) + ' <span class="hint">pos ' + x.pos.toFixed(1) + '</span></b></div>'; }).join('') : '<div class="empty">No data.</div>') + '</div>' +
+        '<div class="panel"><h3>Top pages from search</h3>' + (d.gsc.pages.length ? d.gsc.pages.map(function (x) { return '<div class="kv"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">' + e(x.key.replace(/^https?:\/\/[^\/]+/, '') || '/') + '</span><b>' + fmtN(x.clicks) + '</b></div>'; }).join('') : '<div class="empty">No data.</div>') + '</div></div>';
+    }
+    return out + '<p class="hint" style="margin-top:14px">Search Console data runs about two days behind. Google Ads and Meta ads are next.</p>';
+  }
+  window.hqAnRefresh = async function (slug) {
+    toast('Refreshing');
+    try { var r = await api('/api/hq/analytics/' + slug + '/refresh', 'POST', {}); HQ.an = HQ.an || {}; var cur = HQ.an[slug] || {}; cur.data = r.data; HQ.an[slug] = cur; toast('Refreshed'); show(navKey); } catch (er) { toast(er.message); HQ.an && (HQ.an[slug] = null); show(navKey); }
+  };
+
+  function tabBody(c) { var t = HQ.ctab; return t === 'content' ? contentTab(c) : t === 'pack' ? packTab(c) : t === 'copy' ? copyTab(c) : t === 'brain' ? brainTab(c) : t === 'guides' ? guidesTab(c) : t === 'formats' ? formatsTab(c) : t === 'look' ? lookTab(c) : t === 'analytics' ? analyticsTab(c) : ''; }
   function linksPanel(c) {
     var rows = [];
     if (c.drive) rows.push(['Drive: ' + c.name, 'https://drive.google.com/drive/folders/' + c.drive]);
@@ -931,6 +979,7 @@
   async function loadClientData(slug) {
     var tab = HQ.ctab;
     if (HQ.ctabSlug !== slug) { HQ.ctabSlug = slug; }
+    if (tab === 'analytics') { HQ.an = HQ.an || {}; if (HQ.an[slug] == null) { try { HQ.an[slug] = await api('/api/hq/analytics/' + slug); } catch (x) { HQ.an[slug] = { error: x.message }; } } }
     if (tab === 'pack') {
       HQ.winners = HQ.winners || {}; if (HQ.winners[slug] == null) { try { HQ.winners[slug] = (await api('/api/hq/winners/' + slug)).winners; } catch (x) { HQ.winners[slug] = []; } }
       var w = HQ.packWeek[slug] || defaultWeek(); await loadHols(w);
