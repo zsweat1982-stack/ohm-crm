@@ -4576,11 +4576,12 @@ app.post('/api/tasks/:id/assign', (req, res) => {
 // and the task closes itself once somebody on our domain replies in that thread.
 const OWN_ADDR = /@openheartmediaco\.com$/i;
 async function threadState(auth, threadId) {
-  const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${threadId}?format=metadata&metadataHeaders=From`, { headers: auth });
+  const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/threads/${threadId}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc`, { headers: auth });
   if (!r.ok) return null; const j = await r.json(); const ms = j.messages || []; if (!ms.length) return null;
+  const people = new Set(); for (const x of ms) for (const hd of (x.payload && x.payload.headers || [])) if (/^(from|to|cc)$/i.test(hd.name)) for (const a of String(hd.value || '').toLowerCase().match(/[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}/g) || []) people.add(a);
   const last = ms[ms.length - 1]; const h = Object.fromEntries((last.payload && last.payload.headers || []).map(x => [x.name.toLowerCase(), x.value]));
   const m = /<([^>]+)>/.exec(h.from || ''); const addr = String(m ? m[1] : h.from || '').toLowerCase();
-  return { lastFromUs: OWN_ADDR.test(addr), lastDate: Number(last.internalDate) || 0 };
+  return { lastFromUs: OWN_ADDR.test(addr), lastDate: Number(last.internalDate) || 0, people };
 }
 async function syncMailTasks(uid) {
   const tok = await userGmailToken(uid); if (!tok) return { created: 0, closed: 0 };
@@ -4605,6 +4606,9 @@ async function syncMailTasks(uid) {
   for (const t of tasks) {
     if (t.status !== 'open' || !t.source || t.source.type !== 'email' || t.source.mailbox !== uid) continue;
     const st = await threadState(auth, t.source.thread);
+    // Tasks made before the To/CC rule: if this person is not on the thread at all, the task was never theirs. Dropped, not deleted.
+    const acct = String((gUsers()[uid] || {}).account || '').toLowerCase().trim();
+    if (st && acct && st.people && !st.people.has(acct)) { t.status = 'dropped'; t.closed_at = new Date().toISOString(); t.closed_by = 'auto'; t.auto = 'Not addressed to this mailbox'; closed++; continue; }
     if (st && st.lastFromUs) { t.status = 'done'; t.closed_at = new Date().toISOString(); t.closed_by = 'auto'; t.auto = 'Replied in the thread'; closed++; }
   }
   if (created || closed) saveTasks(tasks);
