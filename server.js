@@ -4367,7 +4367,7 @@ app.get('/api/me/gmail/connect', (req, res) => {
   if (!GOOGLE_CLIENT_ID) return res.status(400).send('Google is not set up on this service yet (GOOGLE_CLIENT_ID).');
   const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   u.searchParams.set('client_id', GOOGLE_CLIENT_ID); u.searchParams.set('redirect_uri', GMAIL_REDIRECT);
-  u.searchParams.set('response_type', 'code'); u.searchParams.set('scope', 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.readonly');
+  u.searchParams.set('response_type', 'code'); u.searchParams.set('scope', 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly');
   u.searchParams.set('access_type', 'offline'); u.searchParams.set('prompt', 'consent');
   u.searchParams.set('state', signGmailState(me.id)); if (me.email) u.searchParams.set('login_hint', me.email);
   res.redirect(u.toString());
@@ -4411,18 +4411,22 @@ async function mailFor(uid) {
   const arr = [...ids.entries()], msgs = [];
   for (let i = 0; i < arr.length; i += 10) {
     await Promise.all(arr.slice(i, i + 10).map(async ([id, threadId]) => {
-      const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Message-ID`, { headers: auth });
+      const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Message-ID`, { headers: auth });
       if (!r.ok) return; const d = await r.json();
       const h = Object.fromEntries((d.payload && d.payload.headers || []).map(x => [x.name.toLowerCase(), x.value]));
       const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(h.from || ''); const addr = String((m ? m[2] : h.from) || '').toLowerCase().trim(); const name = (m && m[1].trim()) || addr;
-      msgs.push({ id, threadId, mid: (h['message-id'] || '').trim(), addr, name, subject: h.subject || '(no subject)', snippet: d.snippet || '', date: Number(d.internalDate) || 0, unread: (d.labelIds || []).includes('UNREAD') });
+      const rcpt = ((h.to || '') + ',' + (h.cc || '')).toLowerCase().match(/[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,}/g) || [];
+      msgs.push({ id, threadId, rcpt, mid: (h['message-id'] || '').trim(), addr, name, subject: h.subject || '(no subject)', snippet: d.snippet || '', date: Number(d.internalDate) || 0, unread: (d.labelIds || []).includes('UNREAD') });
     }));
   }
   const own = /@openheartmediaco\.com$/i; const matched = [], unm = new Map(), team = [];
+  // Only mail this person is actually addressed on (To or CC). Mail that reached the inbox through a group address or an alias is not theirs.
+  const acct = String((gUsers()[uid] || {}).account || '').toLowerCase().trim();
   for (const x of msgs) {
+    if (acct && !(x.rcpt || []).includes(acct)) continue;
     const dom = x.addr.split('@')[1] || ''; if (!dom) continue;
     let c = byAddr.get(x.addr) || byDom.get(dom); if (!c) for (const [k, v] of byDom) if (dom.endsWith('.' + k)) { c = v; break; }
-    if (c) { matched.push({ id: x.id, thread: x.threadId, mid: x.mid, name: x.name, addr: x.addr, subject: x.subject, snippet: x.snippet.slice(0, 160), date: x.date, unread: x.unread, client: { slug: c.slug, name: c.name } }); continue; }
+    if (c) { matched.push({ id: x.id, thread: x.threadId, mid: x.mid, to: x.rcpt, name: x.name, addr: x.addr, subject: x.subject, snippet: x.snippet.slice(0, 160), date: x.date, unread: x.unread, client: { slug: c.slug, name: c.name } }); continue; }
     if (own.test(x.addr)) { if (!AUTOMATED.test(x.addr)) team.push({ id: x.id, thread: x.threadId, name: x.name, addr: x.addr, subject: x.subject, snippet: x.snippet.slice(0, 160), date: x.date, unread: x.unread }); continue; }
     if (FREEMAIL.test(dom) || AUTOMATED.test(x.addr)) continue;
     const u = unm.get(dom) || { domain: dom, count: 0, example: x.subject, from: x.name }; u.count++; unm.set(dom, u);
@@ -4590,7 +4594,9 @@ async function syncMailTasks(uid) {
     if (seenThreads.has(m.thread)) continue; seenThreads.add(m.thread);
     const st = await threadState(auth, m.thread); if (!st || st.lastFromUs) continue;   // already answered
     const c = clients.find(x => x.slug === m.client.slug); const lane = classifyLane(m.subject + ' ' + m.snippet);
-    const owner = ownerFor(c, lane); if (!owner) continue;
+    // The task goes to the usual owner only if they were on this email. Otherwise it goes to the person whose inbox it landed in.
+    const usual = ownerFor(c, lane), me2 = loadUsers().find(x => x.id === uid) || null;
+    const owner = (usual && usual.email && (m.to || []).includes(String(usual.email).toLowerCase())) ? usual : (me2 || null); if (!owner) continue;
     tasks.push({ id: 't_' + crypto.randomBytes(5).toString('hex'), title: `Reply to ${m.name}: ${m.subject}`.slice(0, 200), client: m.client.slug, lane: lane || '', owner: owner.id,
       due: nextBizDay(m.date), status: 'open', created_at: new Date().toISOString(), created_by: 'email', note: m.snippet,
       source: { type: 'email', mid: key, thread: m.thread, mailbox: uid, from: m.addr, name: m.name, subject: m.subject } });
@@ -6520,6 +6526,8 @@ app.put('/api/hq/client/:slug', (req, res) => {
   if (Array.isArray(b.services)) c.services = b.services.filter(x => SERV.includes(x));
   for (const k of ['website_owner', 'ads_owner', 'account_owner']) if (typeof b[k] === 'string') c[k] = b[k].slice(0, 80);
   if (typeof b.note === 'string') c.note = b.note.slice(0, 300);
+  if (typeof b.ga4_property === 'string') { const v = b.ga4_property.trim().replace(/^properties\//, ''); if (/^\d{5,15}$/.test(v)) c.ga4_property = v; else if (!v) delete c.ga4_property; }
+  if (typeof b.gsc_site === 'string') { const v = b.gsc_site.trim(); if (/^(sc-domain:[a-z0-9.-]+|https?:\/\/[^\s]{4,150})$/i.test(v)) c.gsc_site = v; else if (!v) delete c.gsc_site; }
   if (typeof b.drive === 'string') { const m = /^(?:https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/)?([A-Za-z0-9_-]{15,80})(?:[?\/].*)?$/.exec(b.drive.trim()); if (m) c.drive = m[1]; else if (!b.drive.trim()) delete c.drive; }
   if (typeof b.code === 'string' && /^[A-Za-z0-9]{2,12}$/.test(b.code.trim())) c.code = b.code.trim().toUpperCase();
   if (b.cadence && typeof b.cadence === 'object') c.cadence = { days: (Array.isArray(b.cadence.days) ? b.cadence.days : []).filter(d => ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].includes(d)), note: String(b.cadence.note || '').slice(0, 500), edited: true };
@@ -7928,6 +7936,101 @@ app.use((err, req, res, next) => {
   const msg = err && err.type === 'entity.parse.failed' ? 'That request was not valid JSON.' : err && err.type === 'entity.too.large' ? 'That upload is too large.' : status >= 500 ? 'Something went wrong on our side. Try again.' : String(err && err.message || 'Bad request');
   res.status(status).json({ error: msg });
 });
+
+// ---- Website analytics inside the CRM: Google Analytics 4 and Search Console ----
+// Pulled with a team member's connected Google account (read-only), saved here, and refreshed on a schedule or with the Refresh button.
+const ANALYTICS_FILE = path.join(DATA_DIR, 'analytics.json');
+const loadAnalytics = () => readJson(ANALYTICS_FILE, {});
+const saveAnalytics = a => fs.writeFileSync(ANALYTICS_FILE, JSON.stringify(a));
+const isoDay = d => d.toISOString().slice(0, 10);
+const daysAgo = n => { const d = new Date(); d.setUTCDate(d.getUTCDate() - n); return isoDay(d); };
+function gaRows(j) { return (j && j.rows) || []; }
+const gaNum = (r, i) => Number(((r.metricValues || [])[i] || {}).value) || 0;
+const gaDim = (r, i) => ((r.dimensionValues || [])[i] || {}).value || '';
+function summarizeGa4(daily, totals, channels, pages) {
+  const days = gaRows(daily).map(r => { const d = gaDim(r, 0); return { d: d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8), sessions: gaNum(r, 0), users: gaNum(r, 1), views: gaNum(r, 2), key: gaNum(r, 3) }; }).sort((a, b) => a.d < b.d ? -1 : 1);
+  const t = { cur: { sessions: 0, users: 0, views: 0, key: 0 }, prev: { sessions: 0, users: 0, views: 0, key: 0 } };
+  for (const r of gaRows(totals)) { const which = gaDim(r, 0) === 'date_range_1' ? 'prev' : 'cur'; t[which] = { sessions: gaNum(r, 0), users: gaNum(r, 1), views: gaNum(r, 2), key: gaNum(r, 3) }; }
+  return { days, totals: t,
+    channels: gaRows(channels).map(r => ({ name: gaDim(r, 0) || '(other)', sessions: gaNum(r, 0), key: gaNum(r, 1) })).sort((a, b) => b.sessions - a.sessions).slice(0, 8),
+    pages: gaRows(pages).map(r => ({ path: gaDim(r, 0), views: gaNum(r, 0), users: gaNum(r, 1) })).slice(0, 10) };
+}
+function summarizeGsc(daily, queries, pages) {
+  const days = ((daily && daily.rows) || []).map(r => ({ d: r.keys[0], clicks: r.clicks || 0, impressions: r.impressions || 0, ctr: r.ctr || 0, pos: r.position || 0 })).sort((a, b) => a.d < b.d ? -1 : 1);
+  const sum = a => ({ clicks: a.reduce((x, y) => x + y.clicks, 0), impressions: a.reduce((x, y) => x + y.impressions, 0) });
+  const cur = days.slice(-28), prev = days.slice(-56, -28);
+  const c = sum(cur), p = sum(prev); c.ctr = c.impressions ? c.clicks / c.impressions : 0; p.ctr = p.impressions ? p.clicks / p.impressions : 0;
+  c.pos = cur.length ? cur.reduce((x, y) => x + y.pos, 0) / cur.length : 0; p.pos = prev.length ? prev.reduce((x, y) => x + y.pos, 0) / prev.length : 0;
+  const top = j => ((j && j.rows) || []).map(r => ({ key: r.keys[0], clicks: r.clicks || 0, impressions: r.impressions || 0, pos: r.position || 0 }));
+  return { days, totals: { cur: c, prev: p }, queries: top(queries), pages: top(pages) };
+}
+async function googleJson(url, auth, body) {
+  const r = await fetch(url, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const msg = (j.error && (j.error.message || j.error.status)) || ('HTTP ' + r.status); const err = new Error(String(msg).slice(0, 200)); err.status = r.status; throw err; }
+  return j;
+}
+async function pullGa4(property, auth) {
+  const url = `https://analyticsdata.googleapis.com/v1beta/properties/${property}:runReport`;
+  const m = n => ({ name: n });
+  const key = 'keyEvents';
+  const q = (body, k) => googleJson(url, auth, JSON.parse(JSON.stringify(body).replace(/__KEY__/g, k)));
+  const run = async body => { try { return await q(body, 'keyEvents'); } catch (e) { if (e.status === 400) return await q(body, 'conversions'); throw e; } };
+  const metrics = [m('sessions'), m('totalUsers'), m('screenPageViews'), m('__KEY__')];
+  const [daily, totals, channels, pages] = await Promise.all([
+    run({ dateRanges: [{ startDate: '90daysAgo', endDate: 'yesterday' }], dimensions: [m('date')], metrics, limit: 100 }),
+    run({ dateRanges: [{ startDate: '28daysAgo', endDate: 'yesterday', name: 'date_range_0' }, { startDate: '56daysAgo', endDate: '29daysAgo', name: 'date_range_1' }], metrics }),
+    run({ dateRanges: [{ startDate: '28daysAgo', endDate: 'yesterday' }], dimensions: [m('sessionDefaultChannelGroup')], metrics: [m('sessions'), m('__KEY__')], limit: 8, orderBys: [{ metric: { metricName: 'sessions' }, desc: true }] }),
+    run({ dateRanges: [{ startDate: '28daysAgo', endDate: 'yesterday' }], dimensions: [m('pagePath')], metrics: [m('screenPageViews'), m('totalUsers')], limit: 10, orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }] }),
+  ]);
+  return summarizeGa4(daily, totals, channels, pages);
+}
+async function pullGsc(site, auth) {
+  const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`;
+  const range = { startDate: daysAgo(92), endDate: daysAgo(2) };
+  const [daily, queries, pages] = await Promise.all([
+    googleJson(url, auth, { ...range, dimensions: ['date'], rowLimit: 100 }),
+    googleJson(url, auth, { startDate: daysAgo(29), endDate: daysAgo(2), dimensions: ['query'], rowLimit: 10 }),
+    googleJson(url, auth, { startDate: daysAgo(29), endDate: daysAgo(2), dimensions: ['page'], rowLimit: 10 }),
+  ]);
+  return summarizeGsc(daily, queries, pages);
+}
+const needsReconnect = e => e && (e.status === 401 || e.status === 403) && /scope|permission|insufficient|not been used|disabled|access/i.test(e.message);
+// Refresh one client. Tries the given user's Google first, then other connected admins, so a scheduled run does not depend on one person.
+async function refreshAnalytics(slug, preferUid) {
+  const c = loadClients().find(x => x.slug === slug); if (!c) throw new Error('Unknown client.');
+  if (!c.ga4_property && !c.gsc_site) throw new Error('Add a Google Analytics property or a Search Console site for this client first.');
+  const uids = [preferUid, ...Object.keys(gUsers())].filter((v, i, a) => v && a.indexOf(v) === i);
+  const out = { updated: new Date().toISOString(), errors: {} }, prev = loadAnalytics()[slug] || {};
+  let tried = 0;
+  for (const kind of ['ga4', 'gsc']) {
+    const target = kind === 'ga4' ? c.ga4_property : c.gsc_site; if (!target) continue;
+    let lastErr = null, done = false;
+    for (const uid of uids) {
+      const tok = await userGmailToken(uid).catch(() => null); if (!tok) continue; tried++;
+      try { out[kind] = kind === 'ga4' ? await pullGa4(target, { Authorization: 'Bearer ' + tok }) : await pullGsc(target, { Authorization: 'Bearer ' + tok }); done = true; break; }
+      catch (e) { lastErr = e; }
+    }
+    if (!done) { out.errors[kind] = !tried ? 'No one has connected Google yet. Open Mail and connect.' : needsReconnect(lastErr) ? 'Google needs permission for analytics. Open Mail, disconnect, and connect again. (' + (lastErr.message || '') + ')' : ((lastErr && lastErr.message) || 'Failed'); if (prev[kind]) out[kind] = prev[kind]; }
+  }
+  const all = loadAnalytics(); all[slug] = out; saveAnalytics(all); return out;
+}
+app.get('/api/hq/analytics/:slug', (req, res) => {
+  if (!teamOnly(req, res)) return;
+  const c = loadClients().find(x => x.slug === req.params.slug); if (!c) return res.status(404).json({ error: 'Unknown client.' });
+  res.json({ ga4_property: c.ga4_property || '', gsc_site: c.gsc_site || '', data: loadAnalytics()[c.slug] || null, googleConfigured: !!GOOGLE_CLIENT_ID });
+});
+app.post('/api/hq/analytics/:slug/refresh', async (req, res) => {
+  if (!teamOnly(req, res)) return; const me = authedUser(req);
+  try { res.json({ data: await refreshAnalytics(req.params.slug, me && me.id) }); } catch (e) { res.status(400).json({ error: e.message.slice(0, 220) }); }
+});
+let analyticsBusy = false;
+async function refreshAllAnalytics() {
+  if (analyticsBusy || !GOOGLE_CLIENT_ID) return; analyticsBusy = true;
+  try { const all = loadAnalytics(); for (const c of loadClients()) { if (!c.ga4_property && !c.gsc_site) continue; const at = all[c.slug] && all[c.slug].updated; if (at && Date.now() - Date.parse(at) < 20 * 36e5) continue; try { await refreshAnalytics(c.slug); } catch (e) { console.error('[analytics]', c.slug, e.message); } } } finally { analyticsBusy = false; }
+}
+setTimeout(refreshAllAnalytics, 120e3); setInterval(refreshAllAnalytics, 6 * 36e5);
+
 try { weeklyReviewTasks(); } catch (e) { console.error('[review] cleanup failed', e.message); }
 // One-time (Dec 14 2026, Zac): close every open Copy and scheduling task (Valeria's lane: captions and scheduling) due before Monday Dec 14.
 // Runs once; the marker file keeps it from running again on later restarts.
