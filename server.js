@@ -2325,7 +2325,7 @@ function loginLimited(key, max) {
 // the go. host, while the team cookie was set on app. A cookie is not sent across hosts, so the
 // callback would bounce to /login and drop the one time code. The code is worthless without the
 // client secret, and Google will only redirect to a URI registered on the OAuth client.
-const PUBLIC_PATHS = ['/go', '/r', '/report', '/unsubscribe', '/healthz', '/robots.txt', '/api/track', '/api/calendly-webhook', '/api/sendgrid-events', '/api/gmail/callback', '/login', '/api/login', '/api/logout', '/api/subscribe', '/api/survey', '/api/giveaway', '/api/qualify', '/guide', '/onboarding', '/api/onboarding', '/qm', '/book', '/api/book', '/f', '/capture.js', '/gads']
+const PUBLIC_PATHS = ['/go', '/r', '/report', '/unsubscribe', '/healthz', '/robots.txt', '/api/track', '/api/calendly-webhook', '/api/drive/hook', '/api/sendgrid-events', '/api/gmail/callback', '/login', '/api/login', '/api/logout', '/api/subscribe', '/api/survey', '/api/giveaway', '/api/qualify', '/guide', '/onboarding', '/api/onboarding', '/qm', '/book', '/api/book', '/f', '/capture.js', '/gads']
 // '/api/audit' was public so the landing page could run a scan in front of a visitor. Nothing
 // public triggers an audit any more: leads come in through /api/qualify and the team runs the
 // audit themselves, so the endpoint now sits behind the team login like everything else.;
@@ -4709,20 +4709,28 @@ async function getContent(me, c) {
     const kids = await list(`'${c.drive}' in parents and trashed = false`);
     const folders = kids.filter(f => f.mimeType === 'application/vnd.google-apps.folder').map(f => ({ name: f.name, url: f.webViewLink || `https://drive.google.com/drive/folders/${f.id}`, id: f.id }));
     const items = [];
-    for (const f of folders.filter(f => /^(reels|drone|photos)$/i.test(f.name))) {
-      for (const file of await list(`'${f.id}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'`)) items.push({ ...file, folder: f.name });
-    }
+    // Every subfolder counts, however deep and however it is named (dated shoot folders, BTS, giveaways). Archive is skipped.
+    const walk = async (id, top, depth) => {
+      if (items.length > 1500) return;
+      for (const file of await list(`'${id}' in parents and trashed = false`)) {
+        if (file.mimeType === 'application/vnd.google-apps.folder') { if (depth < 3 && !/^archive$/i.test(file.name)) await walk(file.id, top, depth + 1); }
+        else if (/^(video|image)\//.test(file.mimeType || '')) items.push({ ...file, folder: top });
+      }
+    };
+    for (const f of folders.filter(f => !/^archive$/i.test(f.name))) await walk(f.id, f.name, 1);
     const weeksMap = new Map(), unnamed = [];
     for (const f of items.sort((a, b) => new Date(a.createdTime) - new Date(b.createdTime))) {
       const m = FILE_RE.exec(f.name);
-      if (!m) { unnamed.push({ name: f.name, url: f.webViewLink, folder: f.folder, uploaded: f.createdTime }); continue; }
+      // Files that do not follow the naming pattern are still placed by upload date, so nothing is invisible. They are also listed as needing a rename.
+      if (!m) unnamed.push({ name: f.name, url: f.webViewLink, folder: f.folder, uploaded: f.createdTime });
       const due = addBizDays(f.createdTime, 10).toISOString().slice(0, 10), wk = mondayOf(f.createdTime);
       const w = weeksMap.get(wk) || { week: wk, items: [] };
-      w.items.push({ id: f.id, n: w.items.length + 1, name: f.name, type: m[2], subject: m[4], label: m[5], shot: m[3], uploaded: f.createdTime.slice(0, 10), due, url: f.webViewLink });
+      const isImg = /^image\//.test(f.mimeType || '');
+      w.items.push({ id: f.id, n: w.items.length + 1, name: f.name, type: m ? m[2] : (isImg ? 'PHOTO' : 'REEL'), subject: m ? m[4] : '', label: m ? m[5] : 'UNNAMED', shot: m ? m[3] : f.createdTime.slice(0, 10).replace(/-/g, ''), uploaded: f.createdTime.slice(0, 10), due, url: f.webViewLink, unnamed: !m });
       weeksMap.set(wk, w);
     }
     const weeks = [...weeksMap.values()].sort((a, b) => a.week < b.week ? 1 : -1).slice(0, 8);
-    const data = { connected: true, folders: folders.map(f => ({ name: f.name, url: f.url })), weeks, unnamed: unnamed.slice(0, 30), total: items.length };
+    const data = { connected: true, folders: folders.map(f => ({ name: f.name, url: f.url })), weeks, unnamed: unnamed.slice(0, 60), total: items.length };
     contentCache.set(ck, { at: Date.now(), data }); return data;
   } catch (e) {
     if (e.status === 401 || e.status === 403) return { connected: true, needsDrive: true, apiOff: /accessNotConfigured|has not been used|disabled|SERVICE_DISABLED/i.test(e.body || '') };
@@ -4745,9 +4753,13 @@ async function autoUploads() {
   for (const c of loadClients().filter(x => x.drive)) {
     try {
       contentCache.delete(uid + ':' + c.slug); const d = await getContent({ id: uid }, c); if (!d.weeks) continue;
-      const items = d.weeks.flatMap(w => w.items), fresh = items.filter(i => i.id && !seen.has(i.id));
-      if (!fresh.length) continue; fresh.forEach(i => seen.add(i.id)); changed = true; if (first) continue;
-      freshBySlug[c.slug] = fresh.map(i => `${i.shot || ''} ${i.type || ''} ${i.label || ''} ${i.name || ''}`.trim()).slice(0, 30).join('\n');
+      const items = d.weeks.flatMap(w => w.items), seenNow = items.filter(i => i.id && !seen.has(i.id));
+      if (!seenNow.length) continue; seenNow.forEach(i => seen.add(i.id)); changed = true; if (first) continue;
+      // Older files that only became visible because the scan now goes into every subfolder are recorded, not tasked.
+      const cutoff = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), fresh = seenNow.filter(i => i.uploaded >= cutoff);
+      if (!fresh.length) continue;
+      // Pack swaps only for uploads from the last 3 days, so the first scan after this change cannot rewrite this week's already released packs.
+      if (fresh.some(i => i.uploaded >= new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10))) freshBySlug[c.slug] = fresh.map(i => `${i.shot || ''} ${i.type || ''} ${i.label || ''} ${i.name || ''}`.trim()).slice(0, 30).join('\n');
       const byShot = new Map(); fresh.forEach(i => { (byShot.get(i.shot) || byShot.set(i.shot, []).get(i.shot)).push(i); });
       for (const [shot, list] of byShot) {
         const nice = shot.slice(4, 6) + '/' + shot.slice(6, 8), fd = fridayDue(), sl = (loadShotlists()[c.slug] || []).find(x => x.date === shot.slice(0, 4) + '-' + shot.slice(4, 6) + '-' + shot.slice(6, 8));
@@ -4768,7 +4780,34 @@ async function autoUploads() {
   for (const [sl, txt] of Object.entries(freshBySlug)) if (!first) rebuildForNewContent(sl, uid, txt).catch(e => console.error('[pack] rebuild failed', sl, e.message));
   if (changed || first) { saveTasks(tasks); fs.writeFileSync(UPLOADS_STATE, JSON.stringify({ seen: [...seen].slice(-6000), at: new Date().toISOString() })); }
 }
-setTimeout(autoUploads, process.env.AUTO_FAST ? 12e3 : 150e3); setInterval(autoUploads, process.env.AUTO_FAST ? 10e3 : 15 * 60e3);
+setTimeout(autoUploads, process.env.AUTO_FAST ? 12e3 : 150e3); setInterval(autoUploads, process.env.AUTO_FAST ? 10e3 : 5 * 60e3);
+
+// Drive push: Google calls this the moment anything changes in Drive, so new uploads are picked up in seconds instead of waiting for the poll.
+// The 5-minute poll above stays as the backup. Channels last at most a week, so they are renewed every 6 hours.
+const DRIVE_HOOK_TOKEN = crypto.createHash('sha256').update('drive-hook:' + (process.env.DRIVE_HOOK_SECRET || GOOGLE_CLIENT_SECRET || 'x')).digest('hex').slice(0, 32);
+const DRIVE_WATCH_FILE = path.join(DATA_DIR, 'drive_watch.json');
+let driveHookTimer = null;
+app.post('/api/drive/hook', (req, res) => {
+  res.status(200).end();
+  if (req.get('X-Goog-Channel-Token') !== DRIVE_HOOK_TOKEN || req.get('X-Goog-Resource-State') === 'sync') return;
+  clearTimeout(driveHookTimer); driveHookTimer = setTimeout(() => { console.log('[drive-hook] change received'); autoUploads().catch(e => console.error('[drive-hook] failed', e.message)); }, 20e3);
+});
+async function renewDriveWatch() {
+  if (!GOOGLE_CLIENT_ID || process.env.AUTO_FAST) return;
+  const uid = Object.keys(gUsers())[0]; if (!uid) return;
+  try {
+    const tok = await userGmailToken(uid); if (!tok) return; const auth = { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' };
+    const old = readJson(DRIVE_WATCH_FILE, null);
+    const pt = old && old.pageToken ? old.pageToken : (await (await fetch('https://www.googleapis.com/drive/v3/changes/startPageToken?supportsAllDrives=true', { headers: auth })).json()).startPageToken;
+    const id = 'ohm-drive-' + crypto.randomBytes(6).toString('hex');
+    const r = await fetch('https://www.googleapis.com/drive/v3/changes/watch?supportsAllDrives=true&includeItemsFromAllDrives=true&pageToken=' + encodeURIComponent(pt), { method: 'POST', headers: auth, body: JSON.stringify({ id, type: 'web_hook', address: CRM_URL + '/api/drive/hook', token: DRIVE_HOOK_TOKEN, expiration: String(Date.now() + 6 * 864e5) }) });
+    const j = await r.json(); if (!r.ok) throw new Error('watch ' + r.status + ' ' + JSON.stringify(j).slice(0, 160));
+    if (old && old.id && old.resourceId) fetch('https://www.googleapis.com/drive/v3/channels/stop', { method: 'POST', headers: auth, body: JSON.stringify({ id: old.id, resourceId: old.resourceId }) }).catch(() => {});
+    fs.writeFileSync(DRIVE_WATCH_FILE, JSON.stringify({ id, resourceId: j.resourceId, pageToken: pt, expires: j.expiration, at: new Date().toISOString() }));
+    console.log('[drive-hook] watching until', new Date(+j.expiration).toISOString());
+  } catch (e) { console.error('[drive-hook] renew failed', e.message); }
+}
+setTimeout(renewDriveWatch, 200e3); setInterval(renewDriveWatch, 6 * 3600e3);
 
 
 // Weekly board: every piece that is due, per client, for last week and this week, with what is done, late or still open.
