@@ -4367,7 +4367,7 @@ app.get('/api/me/gmail/connect', (req, res) => {
   if (!GOOGLE_CLIENT_ID) return res.status(400).send('Google is not set up on this service yet (GOOGLE_CLIENT_ID).');
   const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   u.searchParams.set('client_id', GOOGLE_CLIENT_ID); u.searchParams.set('redirect_uri', GMAIL_REDIRECT);
-  u.searchParams.set('response_type', 'code'); u.searchParams.set('scope', 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly');
+  u.searchParams.set('response_type', 'code'); u.searchParams.set('scope', 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/analytics.readonly https://www.googleapis.com/auth/webmasters.readonly https://www.googleapis.com/auth/adwords');
   u.searchParams.set('access_type', 'offline'); u.searchParams.set('prompt', 'consent');
   u.searchParams.set('state', signGmailState(me.id)); if (me.email) u.searchParams.set('login_hint', me.email);
   res.redirect(u.toString());
@@ -6527,6 +6527,8 @@ app.put('/api/hq/client/:slug', (req, res) => {
   for (const k of ['website_owner', 'ads_owner', 'account_owner']) if (typeof b[k] === 'string') c[k] = b[k].slice(0, 80);
   if (typeof b.note === 'string') c.note = b.note.slice(0, 300);
   if (typeof b.ga4_property === 'string') { const v = b.ga4_property.trim().replace(/^properties\//, ''); if (/^\d{5,15}$/.test(v)) c.ga4_property = v; else if (!v) delete c.ga4_property; }
+  if (typeof b.gads_customer === 'string') { const v = b.gads_customer.replace(/[-\s]/g, ''); if (/^\d{10}$/.test(v)) c.gads_customer = v; else if (!v) delete c.gads_customer; }
+  if (typeof b.meta_account === 'string') { const v = b.meta_account.trim().replace(/^act_/, ''); if (/^\d{5,20}$/.test(v)) c.meta_account = v; else if (!v) delete c.meta_account; }
   if (typeof b.gsc_site === 'string') { const v = b.gsc_site.trim(); if (/^(sc-domain:[a-z0-9.-]+|https?:\/\/[^\s]{4,150})$/i.test(v)) c.gsc_site = v; else if (!v) delete c.gsc_site; }
   if (typeof b.drive === 'string') { const m = /^(?:https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/)?([A-Za-z0-9_-]{15,80})(?:[?\/].*)?$/.exec(b.drive.trim()); if (m) c.drive = m[1]; else if (!b.drive.trim()) delete c.drive; }
   if (typeof b.code === 'string' && /^[A-Za-z0-9]{2,12}$/.test(b.code.trim())) c.code = b.code.trim().toUpperCase();
@@ -7995,30 +7997,80 @@ async function pullGsc(site, auth) {
   ]);
   return summarizeGsc(daily, queries, pages);
 }
+
+// ---- Ads analytics: Google Ads and Meta ----
+// Google Ads needs GOOGLE_ADS_DEV_TOKEN (and GOOGLE_ADS_LOGIN_CUSTOMER_ID if the accounts sit under a manager account).
+// Meta needs META_ADS_TOKEN, a system user token with ads_read. Secrets stay in server environment variables.
+const GADS_VERSION = process.env.GOOGLE_ADS_API_VERSION || 'v21';
+function summarizeAds(days, campaigns) {
+  days = days.sort((a, b) => a.d < b.d ? -1 : 1);
+  const sum = a => { const t = { spend: 0, impr: 0, clicks: 0, leads: 0 }; for (const x of a) { t.spend += x.spend; t.impr += x.impr; t.clicks += x.clicks; t.leads += x.leads; } t.cpl = t.leads ? t.spend / t.leads : 0; t.ctr = t.impr ? t.clicks / t.impr : 0; return t; };
+  const cur = sum(days.slice(-28)), prev = sum(days.slice(-56, -28));
+  return { days, totals: { cur, prev }, campaigns: campaigns.sort((a, b) => b.spend - a.spend).slice(0, 10) };
+}
+async function pullGoogleAds(customer, auth) {
+  const dev = process.env.GOOGLE_ADS_DEV_TOKEN; if (!dev) { const e = new Error('Google Ads is not set up on the server yet (GOOGLE_ADS_DEV_TOKEN).'); e.setup = true; throw e; }
+  const headers = { ...auth, 'developer-token': dev }; if (process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID) headers['login-customer-id'] = process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID.replace(/\D/g, '');
+  const url = `https://googleads.googleapis.com/${GADS_VERSION}/customers/${customer}/googleAds:search`;
+  const q = query => googleJson(url, headers, { query });
+  const [daily, camp] = await Promise.all([
+    q(`SELECT segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions FROM customer WHERE segments.date BETWEEN '${daysAgo(90)}' AND '${daysAgo(1)}'`),
+    q(`SELECT campaign.name, metrics.cost_micros, metrics.clicks, metrics.conversions FROM campaign WHERE segments.date BETWEEN '${daysAgo(28)}' AND '${daysAgo(1)}' AND campaign.status != 'REMOVED' ORDER BY metrics.cost_micros DESC LIMIT 10`),
+  ]);
+  const days = (daily.results || []).map(r => ({ d: r.segments.date, spend: Number(r.metrics.costMicros || 0) / 1e6, impr: Number(r.metrics.impressions || 0), clicks: Number(r.metrics.clicks || 0), leads: Number(r.metrics.conversions || 0) }));
+  const campaigns = (camp.results || []).map(r => ({ name: r.campaign.name, spend: Number(r.metrics.costMicros || 0) / 1e6, clicks: Number(r.metrics.clicks || 0), leads: Number(r.metrics.conversions || 0) }));
+  return summarizeAds(days, campaigns);
+}
+function metaLeads(actions) {
+  const a = Object.fromEntries((actions || []).map(x => [x.action_type, Number(x.value) || 0]));
+  return a.lead != null ? a.lead : (a['onsite_conversion.lead_grouped'] != null ? a['onsite_conversion.lead_grouped'] : (a['offsite_conversion.fb_pixel_lead'] || 0));
+}
+async function metaGet(url) {
+  const r = await fetch(url); const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) { const err = new Error(String((j.error && j.error.message) || ('HTTP ' + r.status)).slice(0, 200)); err.status = r.status; err.metaAuth = !!(j.error && (j.error.code === 190 || j.error.code === 10 || j.error.code === 200)); throw err; }
+  return j;
+}
+async function pullMetaAds(account) {
+  const tok = process.env.META_ADS_TOKEN; if (!tok) { const e = new Error('Meta ads is not set up on the server yet (META_ADS_TOKEN).'); e.setup = true; throw e; }
+  const base = `https://graph.facebook.com/v21.0/act_${account}/insights`;
+  const common = `access_token=${encodeURIComponent(tok)}&limit=100`;
+  const [daily, camp] = await Promise.all([
+    metaGet(`${base}?${common}&level=account&time_increment=1&fields=spend,impressions,clicks,actions&time_range=${encodeURIComponent(JSON.stringify({ since: daysAgo(90), until: daysAgo(1) }))}`),
+    metaGet(`${base}?${common}&level=campaign&fields=campaign_name,spend,clicks,actions&date_preset=last_28d`),
+  ]);
+  const days = (daily.data || []).map(r => ({ d: r.date_start, spend: Number(r.spend) || 0, impr: Number(r.impressions) || 0, clicks: Number(r.clicks) || 0, leads: metaLeads(r.actions) }));
+  const campaigns = (camp.data || []).map(r => ({ name: r.campaign_name, spend: Number(r.spend) || 0, clicks: Number(r.clicks) || 0, leads: metaLeads(r.actions) }));
+  return summarizeAds(days, campaigns);
+}
 const needsReconnect = e => e && (e.status === 401 || e.status === 403) && /scope|permission|insufficient|not been used|disabled|access/i.test(e.message);
 // Refresh one client. Tries the given user's Google first, then other connected admins, so a scheduled run does not depend on one person.
 async function refreshAnalytics(slug, preferUid) {
   const c = loadClients().find(x => x.slug === slug); if (!c) throw new Error('Unknown client.');
-  if (!c.ga4_property && !c.gsc_site) throw new Error('Add a Google Analytics property or a Search Console site for this client first.');
+  if (!c.ga4_property && !c.gsc_site && !c.gads_customer && !c.meta_account) throw new Error('Add a Google Analytics property, Search Console site, Google Ads account or Meta ad account for this client first.');
   const uids = [preferUid, ...Object.keys(gUsers())].filter((v, i, a) => v && a.indexOf(v) === i);
   const out = { updated: new Date().toISOString(), errors: {} }, prev = loadAnalytics()[slug] || {};
+  const kinds = { ga4: [c.ga4_property, pullGa4], gsc: [c.gsc_site, pullGsc], gads: [c.gads_customer, pullGoogleAds] };
   let tried = 0;
-  for (const kind of ['ga4', 'gsc']) {
-    const target = kind === 'ga4' ? c.ga4_property : c.gsc_site; if (!target) continue;
+  for (const kind of Object.keys(kinds)) {
+    const [target, pull] = kinds[kind]; if (!target) continue;
     let lastErr = null, done = false;
     for (const uid of uids) {
       const tok = await userGmailToken(uid).catch(() => null); if (!tok) continue; tried++;
-      try { out[kind] = kind === 'ga4' ? await pullGa4(target, { Authorization: 'Bearer ' + tok }) : await pullGsc(target, { Authorization: 'Bearer ' + tok }); done = true; break; }
-      catch (e) { lastErr = e; }
+      try { out[kind] = await pull(target, { Authorization: 'Bearer ' + tok }); done = true; break; }
+      catch (e) { lastErr = e; if (e.setup) break; }
     }
-    if (!done) { out.errors[kind] = !tried ? 'No one has connected Google yet. Open Mail and connect.' : needsReconnect(lastErr) ? 'Google needs permission for analytics. Open Mail, disconnect, and connect again. (' + (lastErr.message || '') + ')' : ((lastErr && lastErr.message) || 'Failed'); if (prev[kind]) out[kind] = prev[kind]; }
+    if (!done) { out.errors[kind] = !tried ? 'No one has connected Google yet. Open Mail and connect.' : (lastErr && lastErr.setup) ? lastErr.message : needsReconnect(lastErr) ? 'Google needs permission for ' + (kind === 'gads' ? 'Google Ads' : 'analytics') + '. Open Mail, disconnect, and connect again. (' + (lastErr.message || '') + ')' : ((lastErr && lastErr.message) || 'Failed'); if (prev[kind]) out[kind] = prev[kind]; }
+  }
+  if (c.meta_account) {
+    try { out.meta = await pullMetaAds(c.meta_account); }
+    catch (e) { out.errors.meta = e.setup ? e.message : e.metaAuth ? 'Meta rejected the token or it cannot see this ad account. Check META_ADS_TOKEN and that the ad account is shared with the system user. (' + e.message + ')' : e.message; if (prev.meta) out.meta = prev.meta; }
   }
   const all = loadAnalytics(); all[slug] = out; saveAnalytics(all); return out;
 }
 app.get('/api/hq/analytics/:slug', (req, res) => {
   if (!teamOnly(req, res)) return;
   const c = loadClients().find(x => x.slug === req.params.slug); if (!c) return res.status(404).json({ error: 'Unknown client.' });
-  res.json({ ga4_property: c.ga4_property || '', gsc_site: c.gsc_site || '', data: loadAnalytics()[c.slug] || null, googleConfigured: !!GOOGLE_CLIENT_ID });
+  res.json({ ga4_property: c.ga4_property || '', gsc_site: c.gsc_site || '', gads_customer: c.gads_customer || '', meta_account: c.meta_account || '', data: loadAnalytics()[c.slug] || null, googleConfigured: !!GOOGLE_CLIENT_ID });
 });
 app.post('/api/hq/analytics/:slug/refresh', async (req, res) => {
   if (!teamOnly(req, res)) return; const me = authedUser(req);
@@ -8027,7 +8079,7 @@ app.post('/api/hq/analytics/:slug/refresh', async (req, res) => {
 let analyticsBusy = false;
 async function refreshAllAnalytics() {
   if (analyticsBusy || !GOOGLE_CLIENT_ID) return; analyticsBusy = true;
-  try { const all = loadAnalytics(); for (const c of loadClients()) { if (!c.ga4_property && !c.gsc_site) continue; const at = all[c.slug] && all[c.slug].updated; if (at && Date.now() - Date.parse(at) < 20 * 36e5) continue; try { await refreshAnalytics(c.slug); } catch (e) { console.error('[analytics]', c.slug, e.message); } } } finally { analyticsBusy = false; }
+  try { const all = loadAnalytics(); for (const c of loadClients()) { if (!c.ga4_property && !c.gsc_site && !c.gads_customer && !c.meta_account) continue; const at = all[c.slug] && all[c.slug].updated; if (at && Date.now() - Date.parse(at) < 20 * 36e5) continue; try { await refreshAnalytics(c.slug); } catch (e) { console.error('[analytics]', c.slug, e.message); } } } finally { analyticsBusy = false; }
 }
 setTimeout(refreshAllAnalytics, 120e3); setInterval(refreshAllAnalytics, 6 * 36e5);
 
