@@ -2789,7 +2789,19 @@ app.post('/f/:key', (req, res) => {
   const src = utm('utm_source').toLowerCase();
   const source = gclid ? 'google_ads' : (fbclid || /^(fb|facebook|meta|ig|instagram)$/.test(src)) ? 'meta_ads' : src ? src : (/google\./i.test(clip(b.referrer, 200)) ? 'google_organic' : 'direct');
   const known = new Set(['name','first_name','last_name','phone','phone_number','phone-number','email','address','zip','message','notes','service','project_type','package','page_url','page','form_name','gclid','gbraid','wbraid','fbclid','utm_source','utm_medium','utm_campaign','utm_content','utm_term','consent','consent_service','consent_marketing','referrer','source','zone','time','date','click_ids','subject','_subject','form-name','bot-field']);
-  const extra = {}; for (const k of Object.keys(b)) { if (known.has(k) || SENSITIVE.test(k)) continue; if (Object.keys(extra).length < 12) extra[k.slice(0, 40)] = clip(b[k], 300); }
+  // Some website forms send their extra answers grouped in one field (for example extra: { care_for: ..., start: ... }).
+  // String() on that group saved "[object Object]", so open groups (and JSON text groups) and keep each answer on its own.
+  const extra = {};
+  const addExtra = (k, v, depth) => {
+    if (SENSITIVE.test(k) || Object.keys(extra).length >= 20) return;
+    // Top-level known fields are read above. Inside a group, keep them unless they are tracking keys or already filled.
+    if (depth === 0 ? known.has(k) : (/^(gclid|gbraid|wbraid|fbclid|utm_|referrer|page_url|page$|consent)/i.test(k) || (known.has(k) && clip(b[k], 1)))) return;
+    if (typeof v === 'string' && /^\s*\{[\s\S]*\}\s*$/.test(v)) { try { v = JSON.parse(v); } catch {} }
+    if (v && typeof v === 'object' && !Array.isArray(v)) { if (depth < 2) for (const [ck, cv] of Object.entries(v)) addExtra(String(ck), cv, depth + 1); return; }
+    if (Array.isArray(v)) v = v.map(x => (x && typeof x === 'object') ? Object.values(x).join(' ') : x).filter(x => x !== '' && x != null).join(', ');
+    const key = k.slice(0, 40); if (!(key in extra)) extra[key] = clip(v, 300);
+  };
+  for (const k of Object.keys(b)) addExtra(k, b[k], 0);
   const all = loadClientLeads();
   const dupe = all.find(l => l.client === client.slug && Date.now() - Date.parse(l.at) < 24 * 3600e3 && ((phone && l.phone === phone) || (email && l.email === email)));
   const lead = {
