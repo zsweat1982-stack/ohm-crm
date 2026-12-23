@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Job alerts for your business</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lead Alerts"><meta name="theme-color" content="#14693f"></head><body><main>
+<div class="brand"><span>Lead Alerts</span><button class="link" id="settingsBtn" hidden>Settings</button></div>
+<section id="install" hidden><h1>Put Lead Alerts on your Home Screen</h1><p>iPhone only sends alerts to apps on your Home Screen. Set this up first, then sign up inside the app.</p>
+<div class="card"><ol><li>Open this page in Safari.</li><li>Tap the <b>Share</b> button. You may need to tap <b>•••</b> first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Lead Alerts</b> from your Home Screen.</li></ol></div>
+<button class="link" id="skip">Continue without alerts</button></section>
+<section id="auth" hidden><h1 id="authTitle">Get alerts for jobs near you</h1>
+<form id="authForm" novalidate><div id="signupA"><label class="f" for="business">Business name</label><input id="business" maxlength="80" autocomplete="organization"></div>
+<label class="f" for="phone">Business phone</label><input id="phone" type="tel" autocomplete="tel">
+<label class="f" for="pin">6-digit PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+<div id="signupB"><div id="prefsSlot"></div><div id="inviteBox"><label class="f" for="invite">Invite code</label><input id="invite" autocomplete="off" autocapitalize="none"></div></div>
+<p class="err" id="authErr" role="alert" hidden></p><br><button class="btn" id="authBtn">Sign up</button></form>
+<button class="link" id="swap">Already signed up? Log in</button></section>
+<section id="home" hidden><div class="card soft" id="alertCard" hidden><h2>Turn on alerts</h2><p id="alertText">Get a notification the moment a matching job is posted.</p><button class="btn" id="alertBtn">Turn on alerts</button></div>
+<p class="err" id="homeErr" role="alert" hidden></p><h1>Jobs near you</h1><div id="jobs" aria-live="polite"></div></section>
+<section id="settings" hidden><h1>Settings</h1><form id="prefsForm" novalidate><div id="prefsSlot2"></div><p id="prefsMsg" role="status"></p><button class="btn">Save</button></form>
+<br><button class="btn alt" id="testBtn">Send a test alert</button><p id="testMsg" role="status"></p>
+<button class="link" id="back">Back to jobs</button><br><button class="link" id="logout">Log out</button></section>
+</main><script type="module" src="/pro.js"></script></body></html>

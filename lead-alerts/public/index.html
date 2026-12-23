@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Post a job | Lead Alerts</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"></head><body><main>
+<div class="brand">Lead Alerts</div>
+<h1>Tell local pros what you need done</h1>
+<p class="mute">Nearby businesses get an alert right away. Up to three can respond.</p>
+<form id="form" novalidate>
+<fieldset><legend>What do you need?</legend><div class="pick" id="trades"></div></fieldset>
+<label class="f" for="details">Describe the job</label><textarea id="details" maxlength="1000" placeholder="Patch a hole in the hallway wall, about 12 inches wide"></textarea>
+<label class="f" for="photo">Photo (optional)</label><input id="photo" type="file" accept="image/*"><img id="preview" alt="Your photo" hidden>
+<label class="f" for="zip">Zip code</label><input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code">
+<label class="f" for="name">First name</label><input id="name" maxlength="60" autocomplete="given-name">
+<label class="f" for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel">
+<label class="check"><input type="checkbox" id="consent"><span>Share my name and number with up to three businesses that respond, so they can call or text me about this job.</span></label>
+<p class="err" id="err" role="alert" hidden></p><button class="btn">Post job</button></form>
+<p class="mute"><br>Own a service business? <a class="link" href="/pro">Get job alerts</a></p>
+</main><script type="module" src="/post.js"></script></body></html>
