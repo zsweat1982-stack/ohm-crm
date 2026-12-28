@@ -4766,7 +4766,20 @@ app.get('/api/hq/content/:slug', async (req, res) => {
 });
 
 // When Tristen uploads footage, the editing and design tasks are created from it. Files already there when this first runs are baselined, not tasked.
-const UPLOADS_STATE = path.join(DATA_DIR, 'uploads_state.json');
+const UPLOADS_STATE = path.join(DATA_DIR, 'uploads_state.json'), UPLOADS_STATS = path.join(DATA_DIR, 'uploads_stats.json');
+function upStat(o) { try { fs.writeFileSync(UPLOADS_STATS, JSON.stringify(Object.assign(readJson(UPLOADS_STATS, {}), o), null, 1)); } catch {} }
+// One place to see whether the upload-to-pack automation is alive: Drive push channel, last change received, last scan, last pack rebuild.
+app.get('/api/hq/uploads-health', (req, res) => {
+  if (!authedUser(req)) return res.status(401).json({ error: 'auth required' });
+  const w = readJson(DRIVE_WATCH_FILE, null), st = readJson(UPLOADS_STATS, {}), exp = w && +w.expires, ok = [];
+  const problems = [];
+  if (!GOOGLE_CLIENT_ID) problems.push('Google sign-in is not configured on the server.');
+  if (!Object.keys(gUsers()).length) problems.push('Nobody has connected Google (Gmail and Drive) in the CRM, so Drive cannot be read.');
+  if (!w) problems.push('No Drive push channel is registered yet.'); else if (exp && exp < Date.now()) problems.push('The Drive push channel has expired.');
+  if (!st.scanAt || Date.now() - Date.parse(st.scanAt) > 30 * 60e3) problems.push('The Drive scan has not run in the last 30 minutes.');
+  if (st.lastPackRebuildError) problems.push('The last pack rebuild failed: ' + st.lastPackRebuildError.slug + ' ' + st.lastPackRebuildError.error);
+  res.json({ ok: !problems.length, problems, watch: w ? { expires: exp ? new Date(exp).toISOString() : '', registered: w.at } : null, lastHookAt: st.hookAt || null, lastScan: st.scanAt || null, freshLastScan: st.fresh || {}, lastPackRebuild: st.lastPackRebuild || null, lastPackRebuildError: st.lastPackRebuildError || null, driveRenewError: st.renewError || null });
+});
 async function autoUploads() {
   if (!AUTO_ON() || !GOOGLE_CLIENT_ID) return;
   const uid = Object.keys(gUsers())[0]; if (!uid) return;
@@ -4775,12 +4788,13 @@ async function autoUploads() {
     try {
       contentCache.delete(uid + ':' + c.slug); const d = await getContent({ id: uid }, c); if (!d.weeks) continue;
       const items = d.weeks.flatMap(w => w.items), seenNow = items.filter(i => i.id && !seen.has(i.id));
-      if (!seenNow.length) continue; seenNow.forEach(i => seen.add(i.id)); changed = true; if (first) continue;
+      if (!seenNow.length) continue; seenNow.forEach(i => seen.add(i.id)); changed = true;
       // Older files that only became visible because the scan now goes into every subfolder are recorded, not tasked.
-      const cutoff = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10), fresh = seenNow.filter(i => i.uploaded >= cutoff);
+      // If the state file was lost (first run), only the last 3 days count as new; otherwise 14. Nothing new is skipped just because the server restarted.
+      const cutoff = new Date(Date.now() - (first ? 3 : 14) * 864e5).toISOString().slice(0, 10), fresh = seenNow.filter(i => i.uploaded >= cutoff);
       if (!fresh.length) continue;
-      // Pack swaps only for uploads from the last 3 days, so the first scan after this change cannot rewrite this week's already released packs.
-      if (fresh.some(i => i.uploaded >= new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10))) freshBySlug[c.slug] = fresh.map(i => `${i.shot || ''} ${i.type || ''} ${i.label || ''} ${i.name || ''}`.trim()).slice(0, 30).join('\n');
+      // Pack swaps for uploads from the last 7 days (was 3: a Friday shoot uploaded Monday was missed by Thursday).
+      if (fresh.some(i => i.uploaded >= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10))) freshBySlug[c.slug] = fresh.map(i => `${i.shot || ''} ${i.type || ''} ${i.label || ''} ${i.name || ''}`.trim()).slice(0, 30).join('\n');
       const byShot = new Map(); fresh.forEach(i => { (byShot.get(i.shot) || byShot.set(i.shot, []).get(i.shot)).push(i); });
       for (const [shot, list] of byShot) {
         const nice = shot.slice(4, 6) + '/' + shot.slice(6, 8), fd = fridayDue(), sl = (loadShotlists()[c.slug] || []).find(x => x.date === shot.slice(0, 4) + '-' + shot.slice(4, 6) + '-' + shot.slice(6, 8));
@@ -4798,7 +4812,8 @@ async function autoUploads() {
       }
     } catch (e) { console.error('[uploads] failed', c.slug, e.message); }
   }
-  for (const [sl, txt] of Object.entries(freshBySlug)) if (!first) rebuildForNewContent(sl, uid, txt).catch(e => console.error('[pack] rebuild failed', sl, e.message));
+  upStat({ scanAt: new Date().toISOString(), first, fresh: Object.fromEntries(Object.entries(freshBySlug).map(([k, v]) => [k, v.split('\n').length])) });
+  for (const [sl, txt] of Object.entries(freshBySlug)) rebuildForNewContent(sl, uid, txt).then(() => upStat({ lastPackRebuild: { slug: sl, at: new Date().toISOString() } })).catch(e => { upStat({ lastPackRebuildError: { slug: sl, at: new Date().toISOString(), error: String(e.message).slice(0, 200) } }); console.error('[pack] rebuild failed', sl, e.message); });
   if (changed || first) { saveTasks(tasks); fs.writeFileSync(UPLOADS_STATE, JSON.stringify({ seen: [...seen].slice(-6000), at: new Date().toISOString() })); }
 }
 setTimeout(autoUploads, process.env.AUTO_FAST ? 12e3 : 150e3); setInterval(autoUploads, process.env.AUTO_FAST ? 10e3 : 5 * 60e3);
@@ -4811,6 +4826,7 @@ let driveHookTimer = null;
 app.post('/api/drive/hook', (req, res) => {
   res.status(200).end();
   if (req.get('X-Goog-Channel-Token') !== DRIVE_HOOK_TOKEN || req.get('X-Goog-Resource-State') === 'sync') return;
+  upStat({ hookAt: new Date().toISOString() });
   clearTimeout(driveHookTimer); driveHookTimer = setTimeout(() => { console.log('[drive-hook] change received'); autoUploads().catch(e => console.error('[drive-hook] failed', e.message)); }, 20e3);
 });
 async function renewDriveWatch() {
@@ -4825,8 +4841,8 @@ async function renewDriveWatch() {
     const j = await r.json(); if (!r.ok) throw new Error('watch ' + r.status + ' ' + JSON.stringify(j).slice(0, 160));
     if (old && old.id && old.resourceId) fetch('https://www.googleapis.com/drive/v3/channels/stop', { method: 'POST', headers: auth, body: JSON.stringify({ id: old.id, resourceId: old.resourceId }) }).catch(() => {});
     fs.writeFileSync(DRIVE_WATCH_FILE, JSON.stringify({ id, resourceId: j.resourceId, pageToken: pt, expires: j.expiration, at: new Date().toISOString() }));
-    console.log('[drive-hook] watching until', new Date(+j.expiration).toISOString());
-  } catch (e) { console.error('[drive-hook] renew failed', e.message); }
+    upStat({ renewError: null }); console.log('[drive-hook] watching until', new Date(+j.expiration).toISOString());
+  } catch (e) { upStat({ renewError: { at: new Date().toISOString(), error: String(e.message).slice(0, 200) } }); console.error('[drive-hook] renew failed', e.message); }
 }
 setTimeout(renewDriveWatch, 200e3); setInterval(renewDriveWatch, 6 * 3600e3);
 
@@ -5261,7 +5277,8 @@ Rules:
 - For a Carousel, "onscreen" holds the copy for each card, written as Card 1, Card 2 and so on. For a Graphic it is the text on the graphic. Only Reels and talking heads use true on-screen video text.
 - Series in CONFIRMED FACTS keep their cadence (for example one every two weeks) and are built from the footage named there. Every shoot under SHOOTS STILL BEING WORKED ON gets used across the coming weeks.
 - Never leave a slot empty. With no recent footage, build from graphics and static ads, text-on-screen Reels, and the best footage already in the Drive folder (name it in "uses"), using proven topics from the brain and what is working.
-- If NEW CONTENT JUST RECEIVED is given, replace the 1 or 2 weakest non-fixed slots (or as many as it takes if it describes a backlog of footage) with posts built from it (set "changed" true and "change_reason" to "New content received"). Do not change any other slot.
+- If NEW CONTENT JUST RECEIVED is given, it is the newest footage the team has and it comes first. Replace as many non-fixed slots as it takes so that ALL of it gets used (at least 1 slot, the weakest first; a shoot with 6 clips and a few photos needs 2 or 3 slots), each built from a different piece or angle of it (set "changed" true and "change_reason" to "New content received"). Never replace a holiday, key-date, promo or series slot. Do not change any slot that the new content does not fit.
+- EVERY WEEK IS NEW: THIS WEEK'S ROTATION in the request names the lead buyer level and the angles to open with. The opening post and the hook style must differ from the last 4 weeks. Reusing a topic, hook, question, statistic or graphic text from POSTS ALREADY WRITTEN is a failure, even reworded.
 - Follow the FORMAT AND TEXT-ON-SCREEN RULES for this client exactly.
 - Captions: work in one or two target keywords naturally, main keyword in the first line. Set "hashtags" to at most 5 tags per post (Instagram and Facebook), local and service tags first, then working tags from the list. Never invent a trending claim.
 - If the slots come from the team's plan, keep each slot's date and type. (Topic may change only as described above.) If a topic says "Chris picks the clip" or "Pull from footage", the client picks existing footage: do not invent a topic. Write a hook frame and a caption with fill-in blanks marked VERIFY, and say what to look for in the archive.
@@ -5279,27 +5296,31 @@ Rules:
 Return ONLY JSON in this shape, one row per slot, in date order:
 {"theme":"","rows":[{"date":"YYYY-MM-DD","type":"Reel|Graphic|Carousel|Talking head|Testimonial","platforms":"","time":"","level":1,"clips":0,"idea":"","hook":"","shots":[""],"onscreen":"","design":"","caption":{"hook":"","body":"","cta":""},"basis":"","gates":[""],"verify":[""],"editing":"","trigger":"holiday name or promo name, or empty","keywords":[""],"hashtags":["#tag"],"uses":"footage used","modeled_on":"the winning ad or post this recreates, or none","changed":false,"change_reason":""}],"notes":""}`;
 // The scraped research bank: competitor ads, hook bank and graphic formats come first, then the rest.
-function researchForPack(slug) {
+function researchForPack(slug, monday) {
   const md = readResearch(slug); if (!md) return '';
-  const parts = md.split(/^(?=## )/m), head = parts[0].slice(0, 900), want = parts.filter(x => /^## .*(hook bank|graphic|format|ad library|competitor ads|viral|winning)/i.test(x)), rest = parts.slice(1).filter(x => !want.includes(x));
+  const parts = md.split(/^(?=## )/m), head = parts[0].slice(0, 900); let want = parts.filter(x => /^## .*(hook bank|graphic|format|ad library|competitor ads|viral|winning)/i.test(x)), rest = parts.slice(1).filter(x => !want.includes(x));
+  // The bank is longer than the window, so the same top of the file would reach the AI every week. Rotate which sections come first.
+  const wk = Math.floor(Date.parse(monday || '2026-01-05') / 6048e5), rot = (a) => (a.length ? a.slice(wk % a.length).concat(a.slice(0, wk % a.length)) : a);
+  want = rot(want); rest = rot(rest);
   return (head + '\n' + want.join('\n') + '\n' + rest.join('\n')).slice(0, 9000);
 }
 // What this client already has written: the 5 weeks before the one being written and the 2 after it.
 function recentPostsText(slug, monday) {
-  const from = addDaysStr(monday, -35), to = addDaysStr(monday, 14);
+  const from = addDaysStr(monday, -84), to = addDaysStr(monday, 14);
   return Object.values(loadPacks()[slug] || {}).filter(p => p.week !== monday && p.week >= from && p.week <= to).sort((a, b) => (a.week < b.week ? -1 : 1))
-    .flatMap(p => (p.rows || []).map(r => `${r.date} ${r.type}: ${String(r.hook || r.idea || '').slice(0, 110)} | text: ${String(r.onscreen || '').replace(/\s+/g, ' ').slice(0, 110)}${r.modeled_on ? ' | modeled on: ' + String(r.modeled_on).slice(0, 80) : ''}`)).join('\n').slice(0, 6000);
+    .flatMap(p => (p.rows || []).map(r => `${r.date} ${r.type}: ${String(r.hook || r.idea || '').slice(0, 110)} | text: ${String(r.onscreen || '').replace(/\s+/g, ' ').slice(0, 90)}${r.modeled_on ? ' | modeled on: ' + String(r.modeled_on).slice(0, 60) : ''}`)).join('\n').slice(-9000);
 }
 function postWords(t) { return new Set(String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3)); }
 function postSim(a, b) { const A = postWords(a), B = postWords(b); if (A.size < 3 || B.size < 3) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.min(A.size, B.size); }
 // Checks a week before anyone sees it: skipped slots, repeats of recent posts, a week that is all one type, posts with no winning reference.
 // fix: true means it is worth asking the AI to write the week again.
 function packIssues(slug, monday, rows, typesFixed) {
-  const out = [], from = addDaysStr(monday, -35);
+  const out = [], from = addDaysStr(monday, -84);
   const older = Object.values(loadPacks()[slug] || {}).filter(p => p.week < monday && p.week >= from).flatMap(p => p.rows || []);
+  const sig = (x) => [x.hook, x.idea, x.onscreen, x.caption && x.caption.hook].filter(Boolean).join(' ');
   for (const r of rows) {
     if (r.missing || !(r.hook || r.idea)) { out.push({ fix: true, text: `${r.date}: this slot is empty.` }); continue; }
-    if (!r.trigger) { const d = older.concat(rows.filter(x => x.date < r.date)).find(o => !o.trigger && Math.max(postSim(o.hook, r.hook), postSim(o.onscreen, r.onscreen)) >= 0.7); if (d) out.push({ fix: true, text: `${r.date} ${r.type} repeats the ${d.date} ${d.type} ("${String(d.hook || d.onscreen).slice(0, 70)}"). It needs a new topic.` }); }
+    if (!r.trigger) { const d = older.concat(rows.filter(x => x.date < r.date)).find(o => !o.trigger && (Math.max(postSim(o.hook, r.hook), postSim(o.onscreen, r.onscreen), postSim(o.caption && o.caption.hook, r.caption && r.caption.hook)) >= 0.6 || postSim(sig(o), sig(r)) >= 0.55)); if (d) out.push({ fix: true, text: `${r.date} ${r.type} repeats the ${d.date} ${d.type} ("${String(d.hook || d.onscreen).slice(0, 70)}"). It needs a new topic.` }); }
     if (!r.modeled_on || /^none\b/i.test(r.modeled_on)) out.push({ fix: false, text: `${r.date} ${r.type} is not modeled on a winning ad or post. Research needed.` });
   }
   const live = rows.filter(r => !r.missing), isVid = r => /reel|talking|testimonial/i.test(r.type);
@@ -5329,8 +5350,11 @@ async function makePack(slug, monday, who, uid, opts) {
   const usedText = Object.values(loadPacks()[slug] || {}).sort((a, b) => a.week < b.week ? 1 : -1).slice(0, 3).flatMap(p => (p.rows || []).filter(r => r.uses).map(r => `${p.week} ${r.date}: ${r.uses}`)).join('\n') || '(nothing recorded yet)';
   const fmt = formatRules(slug);
   const recentText = recentPostsText(slug, monday);
-  const research = researchForPack(slug);
-  const user = `CLIENT: ${c.name} (code ${c.code || ''})\nWEEK STARTING (Monday): ${monday}\nNATIONAL HOLIDAYS: ${hText}\nPROMOS: ${pText}\nSLOTS TO FILL (one post each)${planRows.length ? ' (FIXED BY THE TEAM\'S PLAN: keep each slot\'s date, type and topic and build it out)' : ''}:\n${dates.map(d => { const p = planBy.get(d); return d + ' ' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d + 'T12:00:00').getDay()] + (p ? ' | ' + p.type + ' | ' + p.topic + (p.flag ? ' | HOLIDAY, KEY DATE OR PROMO' : '') : ''); }).join('\n')}\nSCHEDULE NOTE FROM THE TEAM: ${cad.note || '(none)'}\nKEY DATES THIS WEEK (team plan):\n${keyd || 'none'}\n${gr ? 'LOOK AND TONE: ' + gr.look + '\nTEAM GUARDRAILS: ' + gr.rules + '\n' : ''}\nCONFIRMED FACTS (override the brain):\n${readFacts(slug).slice(0, 4000) || '(none confirmed yet)'}\n\nFOOTAGE IN THE CLIENT'S DRIVE FOLDER RIGHT NOW (use the newest first):\n${invText}\n\nSHOOTS STILL BEING WORKED ON (every one of these must get used; spread their footage over the coming weeks and do not leave any unused):\n${wipText}\nALREADY USED IN RECENT PACKS (do not repeat the same footage for the same idea):\n${usedText}${opts.newFiles ? '\n\nNEW CONTENT JUST RECEIVED (build from this first):\n' + opts.newFiles : ''}\n\nFORMAT AND TEXT-ON-SCREEN RULES FOR THIS CLIENT:\n${fmt}\n\nKEYWORDS AND HASHTAGS FOR THIS CLIENT (evergreen tags, target keywords, and this week's working tags if present):\n${readHashtags(slug).slice(0, 3000) || '(none saved yet: derive 1 or 2 target keywords and local and service tags from the confirmed facts and brain; do not claim any tag is trending)'}\n\nWHAT IS WORKING NOW (client's own top posts):\n${readWorking(slug).slice(0, 5000) || '(none provided)'}\n\nWINNING ADS AND CREATIVES (scraped research: competitor ads, hook bank, graphic formats; recreate these in the client's voice, never copy wording):\n${research || '(no research bank for this client yet: say so in "notes" and mark every post "none" in "modeled_on")'}\n\nPOSTS ALREADY WRITTEN FOR THIS CLIENT (do not repeat any of these):\n${recentText || '(none yet)'}\n\nFRAMEWORKS TO APPLY:\n${ctx.frameworks}\n\nCLIENT BRAIN (the source of truth):\n${ctx.brain}`;
+  const research = researchForPack(slug, monday);
+  let user = `CLIENT: ${c.name} (code ${c.code || ''})\nWEEK STARTING (Monday): ${monday}\nNATIONAL HOLIDAYS: ${hText}\nPROMOS: ${pText}\nSLOTS TO FILL (one post each)${planRows.length ? ' (FIXED BY THE TEAM\'S PLAN: keep each slot\'s date, type and topic and build it out)' : ''}:\n${dates.map(d => { const p = planBy.get(d); return d + ' ' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d + 'T12:00:00').getDay()] + (p ? ' | ' + p.type + ' | ' + p.topic + (p.flag ? ' | HOLIDAY, KEY DATE OR PROMO' : '') : ''); }).join('\n')}\nSCHEDULE NOTE FROM THE TEAM: ${cad.note || '(none)'}\nKEY DATES THIS WEEK (team plan):\n${keyd || 'none'}\n${gr ? 'LOOK AND TONE: ' + gr.look + '\nTEAM GUARDRAILS: ' + gr.rules + '\n' : ''}\nCONFIRMED FACTS (override the brain):\n${readFacts(slug).slice(0, 4000) || '(none confirmed yet)'}\n\nFOOTAGE IN THE CLIENT'S DRIVE FOLDER RIGHT NOW (use the newest first):\n${invText}\n\nSHOOTS STILL BEING WORKED ON (every one of these must get used; spread their footage over the coming weeks and do not leave any unused):\n${wipText}\nALREADY USED IN RECENT PACKS (do not repeat the same footage for the same idea):\n${usedText}${opts.newFiles ? '\n\nNEW CONTENT JUST RECEIVED (build from this first):\n' + opts.newFiles : ''}\n\nFORMAT AND TEXT-ON-SCREEN RULES FOR THIS CLIENT:\n${fmt}\n\nKEYWORDS AND HASHTAGS FOR THIS CLIENT (evergreen tags, target keywords, and this week's working tags if present):\n${readHashtags(slug).slice(0, 3000) || '(none saved yet: derive 1 or 2 target keywords and local and service tags from the confirmed facts and brain; do not claim any tag is trending)'}\n\nWHAT IS WORKING NOW (client's own top posts):\n${readWorking(slug).slice(0, 5000) || '(none provided)'}\n\nWINNING ADS AND CREATIVES (scraped research: competitor ads, hook bank, graphic formats; recreate these in the client's voice, never copy wording):\n${research || '(no research bank for this client yet: say so in "notes" and mark every post "none" in "modeled_on")'}\n\nPOSTS ALREADY WRITTEN FOR THIS CLIENT (do not repeat any of these):\n${recentText || '(none yet)'}\n\nFRAMEWORKS TO APPLY:\n${ctx.frameworks}\n\nCLIENT BRAIN (the source of truth):\n${ctx.brain}`;
+  const wkN = Math.floor(Date.parse(monday) / 6048e5), LV = ['2 pain (a fear or frustration the buyer already feels)', '4 proof (a real result, job or customer)', '1 potential (a mistake they do not know they are making)', '3 promise (what changes after)', '5 offer (a clear next step)'], FM = ['a question the buyer asks out loud', 'a mistake or myth', 'a behind-the-scenes moment from the footage', 'a number or checkable detail', 'a short story with a before and after', 'a side-by-side comparison'];
+  const rotation = `\n\nTHIS WEEK'S ROTATION (week ${wkN}): open the week with buyer level ${LV[wkN % LV.length]}; lead hook style: ${FM[wkN % FM.length]}; second hook style: ${FM[(wkN + 3) % FM.length]}. This is what keeps the weeks from sounding the same.`;
+  user = user + rotation;
   let out = await aiJson(PACK_RULES, user, 8000);
   const clean = (x) => String(x == null ? '' : x).replace(/—|–/g, ',').trim();
   const strs = (v) => (Array.isArray(v) ? v : []).map(clean).filter(Boolean).slice(0, 10);
@@ -5341,8 +5365,8 @@ async function makePack(slug, monday, who, uid, opts) {
       basis: clean(r.basis), gates: strs(r.gates), verify: strs(r.verify), editing: clean(r.editing), trigger: clean(r.trigger), uses: clean(r.uses), modeled_on: clean(r.modeled_on), keywords: strs(r.keywords).slice(0, 3), hashtags: cleanTags(r.hashtags), changed: !!r.changed && !(pr && pr.flag), change_reason: clean(r.change_reason), missing: !byDate.has(d) };
   }); };
   let rows = buildRows(out), issues = packIssues(slug, monday, rows, planRows.length > 0);
-  if (issues.some(i => i.fix) && !opts.prev) {
-    try { const out2 = await aiJson(PACK_RULES, user + '\n\nYOUR LAST ANSWER HAD THESE PROBLEMS. Write the whole week again and fix every one:\n' + issues.filter(i => i.fix).map(i => '- ' + i.text).join('\n'), 8000); const rows2 = buildRows(out2), issues2 = packIssues(slug, monday, rows2, planRows.length > 0); if (issues2.filter(i => i.fix).length < issues.filter(i => i.fix).length) { out = out2; rows = rows2; issues = issues2; } } catch (e) { console.error('[pack] retry failed', slug, e.message); }
+  for (let attempt = 1; attempt <= 3 && issues.some(i => i.fix) && !opts.prev; attempt++) {
+    try { const out2 = await aiJson(PACK_RULES, user + '\n\nYOUR LAST ANSWER HAD THESE PROBLEMS. Write the whole week again with completely different topics, hooks and on-screen text for the flagged slots, and fix every one:\n' + issues.filter(i => i.fix).map(i => '- ' + i.text).join('\n'), 8000); const rows2 = buildRows(out2), issues2 = packIssues(slug, monday, rows2, planRows.length > 0); if (issues2.filter(i => i.fix).length < issues.filter(i => i.fix).length) { out = out2; rows = rows2; issues = issues2; } } catch (e) { console.error('[pack] retry failed', slug, e.message); }
   }
   if (opts.prev) { const todayS = ymdLocal(etNow()), pm = new Map((opts.prev.rows || []).map(r => [r.date, r])); rows.forEach((r, i) => { const o = pm.get(r.date); const take = r.changed && r.date >= todayS && !(o && o.trigger); if (!take && o) rows[i] = o; }); issues = packIssues(slug, monday, rows, planRows.length > 0); }
   const pack = { issues: issues.map(i => i.text), week: monday, at: new Date().toISOString(), by: who || 'auto', theme: clean(out.theme), notes: clean(out.notes), rows, basis: { working: !!readWorking(slug), facts: !!readFacts(slug), research: !!research }, inputs: { holidays: hols.filter(h => h.date <= sunday).map(h => h.name), promoStamp: c.promos_updated || '' }, released: null };
@@ -5433,7 +5457,10 @@ async function autoPacks() {
     try {
       let have = (loadPacks()[c.slug] || {})[T];
       if (!have && (dow === 0 || dow >= 4 || dow === 1)) { have = await makePack(c.slug, T, 'auto'); console.log('[pack] made', c.slug, T); }
-      if (dow === 1 && hr >= 6 && have && !have.released) { releasePack(c.slug, T, 'auto'); console.log('[pack] released', c.slug, T); }
+      if (dow === 1 && hr >= 6 && have && !have.released) {
+        if ((have.issues || []).some(t => / repeats /.test(t))) { console.error('[pack] HELD, still repeats an older post:', c.slug, T); }
+        else { releasePack(c.slug, T, 'auto'); console.log('[pack] released', c.slug, T); }
+      }
     } catch (e) { console.error('[pack] failed', c.slug, e.message); }
   }
 }
