@@ -2711,6 +2711,11 @@ function isTestLeadStrict(l) {
   const nm = (l && l.name) || '';
   return /\bTEST\b/i.test(nm) || /\(delete\)/i.test(nm) || (/^ZZ/i.test(nm) && /test|delete/i.test(nm));
 }
+// Our own test submissions: campaign tagged "test", or sent from an Open Heart Media address. These get the single
+// "Delete test lead" link, but are never swept up by the bulk delete.
+function isOwnTestLead(l) {
+  return /^test$/i.test(String((l && l.utm_campaign) || '').trim()) || /@openheartmediaco\.com$/i.test(String((l && l.email) || '').trim());
+}
 const clHits = new Map();
 // sendBeacon posts text/plain to avoid a CORS preflight; read it as JSON.
 app.use('/f', express.text({ type: 'text/plain', limit: '200kb' }), (req, res, next) => {
@@ -2875,7 +2880,7 @@ app.get('/api/client-leads', (req, res) => {
   const from = /^\d{4}-\d{2}-\d{2}$/.test(req.query.from || '') ? wallToIso(req.query.from + ' 00:00', ET_ZONE) : '';
   const to = /^\d{4}-\d{2}-\d{2}$/.test(req.query.to || '') ? new Date(Date.parse(wallToIso(req.query.to + ' 00:00', ET_ZONE)) + 864e5).toISOString() : '';
   const match = all.filter(l => (!want || l.client === want) && (!from || l.at >= from) && (!to || l.at < to));
-  const leads = match.filter(l => !kind || (kind === 'call' ? l.kind === 'call' : l.kind !== 'call')).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 500).map(l => Object.assign({}, l, { is_test: isTestLeadStrict(l) }));
+  const leads = match.filter(l => !kind || (kind === 'call' ? l.kind === 'call' : l.kind !== 'call')).sort((a, b) => b.at < a.at ? -1 : 1).slice(0, 500).map(l => Object.assign({}, l, { is_test: isTestLeadStrict(l) || isOwnTestLead(l) }));
   res.json({ month: wantMonth, month_label: monthLabelET(wantMonth), current_month: curKey, months: Object.values(months).sort((a, b) => b.key < a.key ? -1 : 1),
     clients: Object.values(by), leads, tests: everything.filter(isTestLeadStrict).length, summary: leadSummary(match) });
 });
@@ -2894,7 +2899,7 @@ app.post('/api/client-leads/:id/delete-test', (req, res) => {
   if (i < 0) return res.status(404).json({ error: 'Not found.' });
   const l = all[i];
   const nm = l.name || '';
-  const isTest = isTestLeadStrict(l) || (l.source === 'test' && /^TEST\b/i.test(nm)) || ((/^(ZZ|TEST)/i.test(nm) || /\(delete\)/i.test(nm)) && /test|delete/i.test(nm));
+  const isTest = isTestLeadStrict(l) || isOwnTestLead(l) || (l.source === 'test' && /^TEST\b/i.test(nm)) || ((/^(ZZ|TEST)/i.test(nm) || /\(delete\)/i.test(nm)) && /test|delete/i.test(nm));
   if (!isTest) return res.status(403).json({ error: 'Only test leads can be deleted here.' });
   all.splice(i, 1); saveClientLeads(all); console.log('[client-lead] deleted test lead', l.id); res.json({ ok: true });
 });
