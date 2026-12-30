@@ -6801,9 +6801,14 @@ app.post('/api/qualify', async (req, res) => {
   for (const k of QUALIFY_FIELDS) d[k] = String(body[k] == null ? '' : body[k]).trim().slice(0, 500);
   d.email = d.email.toLowerCase().slice(0, 254);
 
-  if (!d.name || !d.business) return res.status(400).json({ error: 'Please add your name and business.' });
+  // The short contact form and the popups do not ask for a business name, and the popups do not ask for a phone.
+  // A name is enough to save the lead; the team asks for the rest on the call. Popups are email-only leads.
+  const popup = /^popup/i.test(d.source);
+  if (!d.business && d.name) d.business = d.website ? d.website.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '') : d.name + ' (no business given)';
+  if (!d.name || !d.business) return res.status(400).json({ error: 'Please add your name.' });
   if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(d.email)) return res.status(400).json({ error: 'That email does not look right.' });
-  if (d.phone.replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Please add a phone number we can reach you on.' });
+  if (!popup && d.phone.replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Please add a phone number we can reach you on.' });
+  if (popup && d.phone && d.phone.replace(/\D/g, '').length < 10) d.phone = '';
 
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
   if (qualifyRateLimited(ip)) {
