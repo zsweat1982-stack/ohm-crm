@@ -2325,7 +2325,7 @@ function loginLimited(key, max) {
 // the go. host, while the team cookie was set on app. A cookie is not sent across hosts, so the
 // callback would bounce to /login and drop the one time code. The code is worthless without the
 // client secret, and Google will only redirect to a URI registered on the OAuth client.
-const PUBLIC_PATHS = ['/go', '/r', '/report', '/unsubscribe', '/healthz', '/robots.txt', '/api/track', '/api/calendly-webhook', '/api/drive/hook', '/api/sendgrid-events', '/api/gmail/callback', '/login', '/api/login', '/api/logout', '/api/subscribe', '/api/survey', '/api/giveaway', '/api/qualify', '/guide', '/onboarding', '/api/onboarding', '/qm', '/book', '/api/book', '/f', '/capture.js', '/gads']
+const PUBLIC_PATHS = ['/go', '/r', '/report', '/unsubscribe', '/healthz', '/robots.txt', '/api/track', '/api/calendly-webhook', '/api/drive/hook', '/api/sendgrid-events', '/api/gmail/callback', '/login', '/api/login', '/api/logout', '/api/subscribe', '/api/survey', '/api/giveaway', '/api/qualify', '/guide', '/onboarding', '/api/onboarding', '/qm', '/book', '/api/book', '/f', '/capture.js', '/gads', '/websites']
 // '/api/audit' was public so the landing page could run a scan in front of a visitor. Nothing
 // public triggers an audit any more: leads come in through /api/qualify and the team runs the
 // audit themselves, so the endpoint now sits behind the team login like everything else.;
@@ -3501,6 +3501,21 @@ app.get('/go', (req, res) => {
   res.send(renderLandingPage(ref, req.query.t));
 });
 
+// The $497 website + $99/mo care plan offer page. Public, and its form posts to /api/qualify with
+// source "websites-497" so these leads are told apart from the audit funnel. The page is a static
+// file; only the tracking tags are filled in here so it uses the same pixel and GA4 ids as /go.
+app.get('/websites', (_, res) => {
+  const tags = (META_PIXEL_ID ? `<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
+s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','${META_PIXEL_ID}');fbq('track','PageView');
+</script>` : '') + (GA4_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA4_ID}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA4_ID}');</script>` : '');
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'websites.html'), 'utf8');
+  res.send(html.replace('<!--HEAD_TAGS-->', () => tags));
+});
+
 // Every prospect report is a public URL carrying a frank, named assessment of somebody else's
 // business. Indexed, those become search results about a local company, published by us, that the
 // owner never asked for. The page itself is noindex; this is the belt to that pair of braces, and
@@ -3515,6 +3530,7 @@ app.get('/robots.txt', (_, res) => {
     'Disallow: /login',
     'Disallow: /unsubscribe',
     'Allow: /go',
+    'Allow: /websites',
     'Disallow: /',
   ].join('\n') + '\n');
 });

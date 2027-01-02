@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>A professional website for $497 · Open Heart Media</title>
+<meta name="description" content="Open Heart Media builds your business a professional website for $497, then keeps it hosted, secure and up to date for $99 a month."/>
+<meta property="og:title" content="A professional website for $497"/>
+<meta property="og:description" content="Built for your business by a real team. Hosted, secured and kept up to date for $99 a month."/>
+<meta property="og:type" content="website"/>
+<!--HEAD_TAGS-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0f1a30;--navy:#1a2b4c;--red:#df3131;--blue:#5e97ff;--cream:#fcfaf5;--soft:#98a3ba;--line:rgba(255,255,255,.1);--lineL:#e6e2d8;--body:#4a5468}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#fff;background:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5}
+a{color:inherit}
+.nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px 32px;background:rgba(15,26,48,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{height:30px;display:block}
+.navr{display:flex;align-items:center;gap:20px}
+.navtel{font-size:14px;font-weight:600;color:#dfe5f1;text-decoration:none}
+.navcta{font-size:14px;font-weight:700;color:#fff;text-decoration:none;background:var(--red);padding:10px 18px;border-radius:8px}
+.navcta:hover,.btn:hover{filter:brightness(1.08)}
+.inner{max-width:1080px;margin:0 auto}
+.eyebrow{color:var(--red);font-weight:700;letter-spacing:3px;text-transform:uppercase;font-size:12px;margin-bottom:16px}
+
+/* hero */
+.hero{padding:72px 32px 84px;background:radial-gradient(1100px 520px at 75% -10%,rgba(94,151,255,.16),transparent 60%),var(--ink)}
+.hgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(38px,5.6vw,66px);font-weight:900;letter-spacing:-.025em;line-height:1.03}
+.hero h1 em{font-style:normal;color:var(--red)}
+.sub{font-size:clamp(17px,2vw,20px);color:#cfd6e4;max-width:50ch;margin-top:22px;line-height:1.55}
+.ticks{list-style:none;margin-top:26px;display:grid;gap:10px;font-size:16px;color:#e8ecf4}
+.ticks li{padding-left:28px;position:relative}
+.ticks li::before{content:"";position:absolute;left:2px;top:6px;width:12px;height:7px;border-left:2.5px solid var(--red);border-bottom:2.5px solid var(--red);transform:rotate(-45deg)}
+
+/* form */
+.formwrap{background:linear-gradient(180deg,#22314f,#182640);border:1px solid var(--line);border-radius:20px;padding:30px;box-shadow:0 30px 80px -30px rgba(0,0,0,.7);scroll-margin-top:90px}
+.formwrap h2{font-size:23px;font-weight:800;letter-spacing:-.01em}
+.fp{color:var(--soft);font-size:14px;margin:6px 0 6px}
+label{display:block;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);margin:14px 0 6px}
+label i{font-style:normal;text-transform:none;letter-spacing:0;font-weight:500;opacity:.8}
+input{width:100%;padding:13px 14px;border:1px solid #33466b;border-radius:11px;font:inherit;font-size:16px;background:#122039;color:#fff}
+input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(94,151,255,.22)}
+input::placeholder{color:#62708c}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--red);color:#fff;font-weight:700;font-size:16px;padding:16px 28px;border-radius:12px;border:0;cursor:pointer;width:100%;margin-top:20px;font-family:inherit;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.auto{width:auto}
+.err{color:#ff9a9a;font-size:14px;margin-top:10px;min-height:18px}
+.fine{color:var(--soft);font-size:12.5px;margin-top:8px;text-align:center}
+.done{text-align:center;padding:26px 6px}
+.done h2{margin-bottom:10px}
+.done p{color:#cfd6e4;font-size:16px}
+
+/* light sections */
+.sec{padding:88px 32px}
+.light{background:var(--cream);color:var(--ink)}
+.h2{font-size:clamp(28px,3.8vw,42px);font-weight:900;letter-spacing:-.02em;line-height:1.12;max-width:22ch}
+.lede{font-size:17px;color:var(--body);max-width:58ch;margin-top:14px}
+.dark .lede{color:#b9c3d8}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:44px}
+.plan{background:#fff;border:1px solid var(--lineL);border-radius:20px;padding:34px 32px;display:flex;flex-direction:column}
+.plan.feat{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ptag{font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--red)}
+.price{font-size:clamp(56px,8vw,84px);font-weight:900;letter-spacing:-.04em;line-height:1;margin:14px 0 4px;font-variant-numeric:tabular-nums}
+.price small{font-size:18px;font-weight:700;letter-spacing:0;color:var(--soft);margin-left:6px}
+.pdesc{font-size:16px;color:var(--body);margin-bottom:20px}
+.feat .pdesc{color:#c3cde0}
+.plist{list-style:none;display:grid;gap:11px;font-size:15.5px;flex:1}
+.plist li{padding-left:28px;position:relative}
+.plist li::before{content:"";position:absolute;left:2px;top:6px;width:12px;height:7px;border-left:2.5px solid var(--red);border-bottom:2.5px solid var(--red);transform:rotate(-45deg)}
+.pnote{font-size:14px;color:var(--body);margin-top:26px;max-width:70ch}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:44px;counter-reset:s}
+.step{background:rgba(255,255,255,.04);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:14px;padding:22px 20px 24px;counter-increment:s}
+.step::before{content:counter(s);display:block;font-size:34px;font-weight:900;color:var(--red);line-height:1;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.step h3{font-size:17px;font-weight:800;margin-bottom:6px}
+.step p{font-size:14.5px;color:#b9c3d8}
+
+/* who */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:40px}
+.wcard{background:#fff;border:1px solid var(--lineL);border-radius:18px;padding:28px}
+.wcard h3{font-size:20px;font-weight:800;margin-bottom:8px;letter-spacing:-.01em}
+.wcard p{color:var(--body);font-size:15.5px}
+
+/* faq */
+.faq{margin-top:34px;max-width:780px}
+details{border-bottom:1px solid var(--lineL);padding:18px 0}
+summary{font-size:18px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-weight:500;font-size:24px;line-height:1;color:var(--red)}
+details[open] summary::after{content:"\2212"}
+details p{color:var(--body);font-size:16px;margin-top:10px;max-width:65ch}
+
+/* closing */
+.close{text-align:center;background:radial-gradient(900px 400px at 50% 120%,rgba(223,49,49,.16),transparent 65%),var(--ink)}
+.close .h2{margin:0 auto;max-width:20ch}
+.close .lede{margin:14px auto 0;color:#cfd6e4}
+.close .btn{margin-top:30px}
+.tel{display:block;margin-top:18px;color:#cfd6e4;font-size:15px}
+.tel a{color:#fff;font-weight:700}
+footer{padding:26px 32px;border-top:1px solid var(--line);color:var(--soft);font-size:13px;text-align:center}
+
+@media(max-width:900px){
+  .hgrid{grid-template-columns:1fr;gap:40px}
+  .steps{grid-template-columns:1fr 1fr}
+}
+@media(max-width:640px){
+  .nav{padding:12px 18px}.navtel{display:none}
+  .hero{padding:44px 20px 60px}.sec{padding:64px 20px}
+  .plans,.who,.steps,.frow{grid-template-columns:1fr}
+  .frow{gap:0}
+  .plan{padding:28px 24px}.formwrap{padding:24px 20px}
+}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <img class="logo" src="/media/logo-white.png" alt="Open Heart Media"/>
+  <div class="navr">
+    <a class="navtel" href="tel:+14044911466">404-491-1466</a>
+    <a class="navcta" href="#start">Get my website</a>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="inner hgrid">
+    <div>
+      <div class="eyebrow">Websites for local businesses</div>
+      <h1>A professional website for your business. <em>$497.</em></h1>
+      <p class="sub">We design it, write it and launch it for you. Then we keep it online, secure and up to date for $99 a month, so you never have to think about it.</p>
+      <ul class="ticks">
+        <li>$497 one time to build it</li>
+        <li>$99 a month to host and maintain it</li>
+        <li>Built by a real team in Canton, GA</li>
+      </ul>
+    </div>
+
+    <div class="formwrap" id="start">
+      <form id="f" novalidate>
+        <h2>Get your website started</h2>
+        <p class="fp">Tell us where to reach you. We will call within one business day.</p>
+        <div class="frow">
+          <div><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required/></div>
+          <div><label for="business">Business name</label><input id="business" name="business" autocomplete="organization" required/></div>
+        </div>
+        <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required/>
+        <label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required/>
+        <label for="website">Current website <i>(if you have one)</i></label><input id="website" name="website" placeholder="yourbusiness.com" autocomplete="url"/>
+        <div class="hp" aria-hidden="true"><label for="company_website">Leave this empty</label><input id="company_website" name="company_website" tabindex="-1" autocomplete="off"/></div>
+        <button class="btn" id="go" type="submit">Get my $497 website</button>
+        <div class="err" id="err" role="alert"></div>
+        <p class="fine">No payment now. We talk first.</p>
+      </form>
+      <div class="done" id="done" hidden>
+        <h2>Got it. Thank you.</h2>
+        <p>Your details are with us. Someone will call you within one business day to get your website started. A confirmation is on its way to your inbox.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec light">
+  <div class="inner">
+    <div class="eyebrow">Simple pricing</div>
+    <h2 class="h2">Two numbers. That is the whole price list.</h2>
+    <p class="lede">One price to build your site, one price to look after it. No surprise invoices.</p>
+
+    <div class="plans">
+      <div class="plan">
+        <div class="ptag">The build</div>
+        <div class="price">$497<small>one time</small></div>
+        <p class="pdesc">A finished, professional website, done for you.</p>
+        <ul class="plist">
+          <li>Designed around your logo, colors and photos</li>
+          <li>Up to 5 pages: home, services, about, contact and more</li>
+          <li>Looks right on phones, tablets and computers</li>
+          <li>Click to call and a contact form that reaches you</li>
+          <li>Set up so Google can find and read it</li>
+          <li>Launched on your own domain name</li>
+        </ul>
+      </div>
+      <div class="plan feat">
+        <div class="ptag">The care plan</div>
+        <div class="price">$99<small>a month</small></div>
+        <p class="pdesc">We keep it running so you can run your business.</p>
+        <ul class="plist">
+          <li>Fast, reliable hosting</li>
+          <li>Security certificate and updates handled</li>
+          <li>Regular backups of your site</li>
+          <li>Changes to text, photos, hours and prices done for you</li>
+          <li>We watch that the site stays up and working</li>
+          <li>A real person to call when you need something</li>
+        </ul>
+      </div>
+    </div>
+    <p class="pnote">Need an online store, online booking or a much larger site? We can do that too. Tell us what you need and we will quote it before any work starts.</p>
+  </div>
+</section>
+
+<section class="sec dark">
+  <div class="inner">
+    <div class="eyebrow">How it works</div>
+    <h2 class="h2">From first call to live website in four steps.</h2>
+    <div class="steps">
+      <div class="step"><h3>Tell us about your business</h3><p>A short call about what you do, who you serve and what you want the site to get you.</p></div>
+      <div class="step"><h3>We build it</h3><p>We handle the design, the writing and the setup. You send a logo and photos if you have them.</p></div>
+      <div class="step"><h3>You review, we launch</h3><p>You see the site before anyone else does. Once you are happy, we put it live on your domain.</p></div>
+      <div class="step"><h3>We keep it running</h3><p>Hosting, security and updates are on us. When something needs to change, you just ask.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec light">
+  <div class="inner">
+    <div class="eyebrow">Who it is for</div>
+    <h2 class="h2">Whether you are starting fresh or starting over.</h2>
+    <div class="who">
+      <div class="wcard"><h3>You do not have a website yet</h3><p>Customers look you up before they call. We get you a site that shows what you do, where you work and how to reach you, without you learning any of the tech.</p></div>
+      <div class="wcard"><h3>You have one, and it is not pulling its weight</h3><p>Slow, dated, hard to use on a phone, or nobody remembers the login. We rebuild it on the same domain and take over the upkeep.</p></div>
+    </div>
+
+    <div class="faq">
+      <details><summary>What do I need to give you?</summary><p>Your logo and photos if you have them, and a few minutes on the phone telling us about your business. We write the words and put everything together.</p></details>
+      <details><summary>I already have a website. Can you replace it?</summary><p>Yes. We build the new site, then switch your existing domain over to it so your web address stays the same.</p></details>
+      <details><summary>What does the $99 a month cover?</summary><p>Hosting, security, backups and the everyday changes a business needs: new photos, updated hours, a changed price, a new paragraph. You send the change, we make it.</p></details>
+      <details><summary>Is $497 really the whole build price?</summary><p>For a standard site of up to 5 pages, yes. If you need something bigger, such as an online store or a booking system, we quote that separately and you approve it before we start.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="sec close">
+  <div class="inner">
+    <h2 class="h2">Ready for a website that works as hard as you do?</h2>
+    <p class="lede">$497 to build it. $99 a month to keep it running.</p>
+    <a class="btn auto" href="#start">Get my $497 website</a>
+    <span class="tel">Or call us: <a href="tel:+14044911466">404-491-1466</a></span>
+  </div>
+</section>
+
+<footer>Open Heart Media · Canton, GA · 404-491-1466</footer>
+
+<script>
+(function () {
+  var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
+  var qs = new URLSearchParams(location.search);
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    err.textContent = '';
+    var d = { source: 'websites-497', page: location.pathname, value: '$497 website + $99/mo care plan' };
+    ['name', 'business', 'email', 'phone', 'website', 'company_website'].forEach(function (k) { d[k] = f.elements[k].value.trim(); });
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid', 'src'].forEach(function (k) { if (qs.get(k)) d[k] = qs.get(k); });
+    if (!d.name || !d.business) { err.textContent = 'Please add your name and business name.'; return; }
+    go.disabled = true; go.textContent = 'Sending...';
+    fetch('/api/qualify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) throw new Error(x.j.error || 'Something went wrong. Please call us on 404-491-1466.');
+        f.hidden = true; document.getElementById('done').hidden = false;
+        if (window.fbq) fbq('track', 'Lead');
+        if (window.gtag) gtag('event', 'generate_lead', { source: 'websites-497' });
+      })
+      .catch(function (ex) {
+        err.textContent = ex.message === 'Failed to fetch' ? 'Could not send. Check your connection, or call us on 404-491-1466.' : ex.message;
+        go.disabled = false; go.textContent = 'Get my $497 website';
+      });
+  });
+})();
+</script>
+</body>
+</html>
